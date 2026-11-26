@@ -81,9 +81,9 @@ The four possible labels are `up:highvol`, `up:lowvol`, `down:highvol`, `down:lo
 
 ## Not in this phase
 
-- Calibration (reliability-diagram data, PIT-histogram data) — Phase 2.
-- The one-sided Diebold-Mariano test and its p-value — Phase 2.
-- The frozen pass/fail/abstain `GateVerdict` — Phase 2.
+Calibration, the Diebold-Mariano test, and the frozen pass/fail/abstain verdict now exist as of
+Phase 2 — see `docs/crypto/gate/SCORING.md`.
+
 - The TimesFM 2.5 zero-shot adapter, the `torch`/`timesfm` optional extra, and the pinned-model-id
   test — Phase 3.
 - The README "what is not built" update — Phase 3.

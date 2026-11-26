@@ -2,8 +2,8 @@
 ``docs/crypto/gate/SCORING.md``.
 
 Takes only an already-computed `ForecastEvaluation` -- never a live `Forecaster` -- so it is
-structurally impossible for this module to read a forecaster's own quantile/interval head.
-Pure stdlib `math`; no `numpy`/`scipy` here.
+structurally impossible for this module to read any of a forecaster's own confidence-bound
+machinery. Pure stdlib `math`; no `numpy`/`scipy` here.
 """
 
 from __future__ import annotations

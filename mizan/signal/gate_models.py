@@ -75,3 +75,32 @@ class CalibrationEvidence(MizanBaseModel):
     n_skipped_warmup: int = Field(ge=0)
     pit_curve: tuple[PITBin, ...]
     reliability_bins: tuple[ReliabilityBin, ...]
+
+
+class DieboldMarianoResult(MizanBaseModel):
+    """One Diebold-Mariano comparison row, scoped to a single token or the combined row."""
+
+    scope: Literal["token", "combined"]
+    key: str = Field(min_length=1)
+    n: int = Field(ge=0)
+    statistic: float
+    p_value: float = Field(ge=0.0, le=1.0)
+    comparison_name: str = Field(min_length=1)
+
+
+class GateReason(MizanBaseModel):
+    """One listed reason a `ComputedGateVerdict` is not a plain pass."""
+
+    code: str = Field(min_length=1)
+    message: str = Field(min_length=1)
+
+
+class ComputedGateVerdict(MizanBaseModel):
+    """Frozen pass/fail/abstain verdict, computed only from measured evidence."""
+
+    outcome: Literal["pass", "fail", "abstain"]
+    reasons: tuple[GateReason, ...]
+    evaluation: ForecastEvaluation
+    calibration: CalibrationEvidence
+    dm_vs_naive: tuple[DieboldMarianoResult, ...]
+    dm_vs_comparison: tuple[DieboldMarianoResult, ...] | None

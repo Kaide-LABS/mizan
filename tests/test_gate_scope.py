@@ -7,8 +7,9 @@ _SIGNAL_DIR = _REPO_ROOT / "mizan" / "signal"
 _GATE_DIR = _REPO_ROOT / "mizan" / "crypto" / "gate"
 _MIZAN_DIR = _REPO_ROOT / "mizan"
 
-_FORBIDDEN_SIGNAL_IMPORTS = ("numpy", "timesfm", "torch")
+_FORBIDDEN_SIGNAL_IMPORTS = ("numpy", "scipy", "timesfm", "torch")
 _FORBIDDEN_GATE_IMPORTS = ("httpx", "requests", "socket")
+_FORBIDDEN_CALIBRATION_TOKENS = ("quantile", "interval")
 
 
 def _lines(path: Path) -> list[str]:
@@ -51,3 +52,9 @@ def test_gate_subpackage_does_not_import_equity_era_modules() -> None:
         text = path.read_text(encoding="utf-8")
         for module in forbidden_modules:
             assert module not in text, f"{path} references equity-era module {module!r}"
+
+
+def test_calibration_module_never_references_quantile_or_interval() -> None:
+    text = (_GATE_DIR / "calibration.py").read_text(encoding="utf-8").lower()
+    for token in _FORBIDDEN_CALIBRATION_TOKENS:
+        assert token not in text, f"calibration.py references forbidden token {token!r}"

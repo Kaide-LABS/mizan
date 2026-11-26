@@ -36,7 +36,7 @@ def _manual_evaluation(
     )
 
 
-def _evaluation(periods: int = 120, seed: int = 1):
+def _evaluation(periods: int = 120, seed: int = 1) -> ForecastEvaluation:
     con = build_in_memory_candles(_SYMBOLS, periods=periods, seed=seed)
     return evaluate_forecaster(con=con, forecaster=StubForecaster(seed=seed), symbols=_SYMBOLS)
 
