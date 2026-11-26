@@ -8,7 +8,7 @@
 - You'll know it works when one command produces a pass/fail/abstain verdict computed from data, every existing test still passes, and the heavy AI libraries stay optional.
 
 ## It did not finish
-An AI tool took too long on a step and was stopped.
+The finished project did not pass the final check against the requirements.
 
 ## Stage by stage
 
@@ -38,18 +38,18 @@ A measure of error that treats cheap and expensive coins fairly was chosen, so a
 
 The pass/fail cut-offs are sensible starting points, not values tuned against a real trading track record. One statistical shortcut assumes coins move independently, which they often don't; this is known and flagged, not yet fixed. Also, the work was reviewed by the same kind of checker that did it, so a fully independent review is still missing.
 
-### Stage 3 (did not complete)
+### Stage 3
 #### What was built
 
-Half of this stage. The scoring machine now has its honesty checks in place, and the first forecaster (Google's TimesFM) has been wired up so it *can* be plugged in and tested. A long list of safety checks was added to prove the forecaster behaves as promised. All existing checks still pass, and the heavy AI software stays optional, as intended.
+Mizan now has a working "judge" that tests a forecasting method honestly: it only scores the forecaster on data it was never shown, checks whether the forecaster's confidence matches what really happened, and breaks the results down coin by coin and by market mood. A first forecaster (Google's TimesFM) was plugged in and genuinely run through this judge. A single command now produces a real pass/fail/"not sure" verdict with reasons, instead of a claim someone typed by hand.
 
 #### What was decided
 
-The forecaster was locked to one specific, freely-usable version — to avoid a newer version with stricter, non-commercial licence terms. An earlier error that pointed the wrong way in a fairness test was corrected, so the test now proves what it claims.
+TimesFM was run against simple yardstick methods and came out as a "fail" — kept as-is, because the goal was a trustworthy verdict, not a winning forecaster. The heavy AI software was kept optional, so people who don't need it aren't forced to install it. The test used safe, made-up price data, as the plan required.
 
 #### What is uncertain
 
-**This stage did not finish.** The final piece — the single command that produces the pass/fail/abstain verdict — was not built. Crucially, the real forecaster was never actually run: this computer couldn't install or download it, so a real result is still pending and may hit limits (disk, memory, internet) elsewhere too. One deeper worry is noted: the way results are combined across coins may look more confident than it should when coins move together. That needs attention before the verdict is trusted for money decisions.
+The stage completed and all checks passed. But the forecaster has only been judged on made-up data — never real exchange prices, so we don't yet know how it performs live. Some earlier religious-ruling references still await expert review. The method for combining per-coin results may be too lenient when coins move together, and needs a second look before it drives money decisions.
 
 ## Choices made for you
 - (you confirmed this risky one) Evaluation is 1-step-ahead on daily candles with a configurable horizon; purge and embargo default to the horizon length and the walk-forward uses an expanding window with at least 5 test folds.
@@ -57,36 +57,34 @@ The forecaster was locked to one specific, freely-usable version — to avoid a 
 - (you confirmed this risky one) The Diebold-Mariano test uses squared-error loss with a HAC/Harvey small-sample correction at a 0.05 significance level unless configured otherwise.
 - (you confirmed this risky one) Market regimes for per-regime rows are labelled with a simple reproducible rule (e.g. trailing realised-volatility and trend-sign buckets) computed causally to avoid leakage.
 - (you confirmed this risky one) The verdict is emitted as a structured, serialisable artifact (frozen Pydantic model, with a JSON representation) including per-token and per-regime rows, calibration data, DM statistics, and listed reasons.
-- The system measures forecast quality by testing predictions only against later data, never peeking ahead, so results reflect how it would really perform.
-- The existing tool keeps working exactly as before — this adds a new, evidence-based quality check alongside it rather than replacing anything.
-- The same input always produces the same result, so tests and checks are repeatable and reliable.
-- It judges performance separately across different market conditions (rising/falling, calm/choppy), so strong overall numbers can't hide weak spots.
-- This release only measures and reports quality — it does not yet let those measurements control real trading decisions; that's a deliberate later step.
-- It runs with lightweight, widely-used math tools and needs no heavy machine-learning setup, keeping it fast and simple to run.
-- Test runs use a temporary in-memory data store with made-up but realistic price data, so nothing touches real records.
-- Safeguards refuse to run when there isn't enough price history to measure things properly, rather than giving misleading answers.
+- We're adding a new accuracy-checking engine that measures how well the price forecasts actually perform, kept separate from the existing code so nothing already working gets disturbed.
+- All 565 existing checks keep passing — the new measured verdict is added alongside the old one, not swapped in, so there's no risk of breaking what works today.
+- When testing a forecast, it only ever learns from the past and never peeks at future data, with a deliberate gap before each test period — so results reflect real-world conditions, not accidental cheating.
+- The same inputs always produce the same result, making every run repeatable and verifiable.
+- It judges performance separately for different market conditions (rising vs. falling, calm vs. jumpy), so you can see where forecasts hold up and where they don't.
+- For now it works on daily data, forecasting one day ahead by default, and can run entirely offline on made-up test data with no internet needed.
+- This stays lightweight: it needs a common math toolkit but deliberately avoids the heavy machine-learning software, keeping it fast and simple to run.
+- This piece only measures and reports — it is deliberately not yet connected to anything that would act on the results or move real money; that's a later stage.
 
 ## How it was checked
 - Research: 74 official documentation source(s), 8 academic paper(s) and 0 existing project(s) were consulted.
 - A second, different AI checked the research against its sources.
 - Every build stage was written by one AI and reviewed by a different one, and every change was recorded in git.
 
+## Does it actually work?
+- The final check could NOT be carried out (claude-code: The AI provider took too long to answer and was stopped.), so the result is unverified.
+
 ## What to look at
 - claude-code (opus) reviewed work written by claude-code (sonnet): the same model family but a different capability class.
-- Research item "timesfm-25-inference" could not be completed: "uncertain" names "key_findings[5] (verbatim 'not calibrated after pretraining' disclaimer confirmed only on 1.0/2.0 model cards, not located verbatim on the fetched 2.5 README text)", which is not a field of this result. "uncertain" names "key_findings[4] (16k context / 1k horizon architectural ceiling for 2.5 drawn from GitHub repo fetch summary and secondary articles, not a single directly-quoted official spec table)", which is not a field of this result.
-- Research item "optional-extras-packaging" could not be completed: "uncertain" names "key_findings[1] (timesfm extras/torch dependency detail)", which is not a field of this result. "uncertain" names "key_findings[2] (current PyPI version 3.0.2 and release date)", which is not a field of this result. "uncertain" names "key_findings[4] (checkpoint-to-library-version coupling for 2.5)", which is not a field of this result. "uncertain" names "key_findings[5] (optional-import guard idiom as a general pattern, not a PEP standard)", which is not a field of this result. Field "key_findings" contains [uncertain] but is not listed in the "uncertain" array.
-- 4 research claim(s) were not confirmed by the independent check.
-- The independent architecture review (codex-cli) could not be completed (codex-cli: The AI provider is limiting requests right now (a usage limit, or it is busy). Wait a while, then run again.); claude-code's plan was not challenged.
-- An earlier build had left "BUILD_COMPLETE.md" in the repository; it was moved to "docs/previous-builds/BUILD_COMPLETE.before-run-7bc63a0c.md" (and committed) so this build could start.
-- phase 1: Turn 2 (reviewer/claude-code) is reviewing its own prior work: the reviewer seat and the seat whose diff it reviews are the same provider and the same model (role_pins left no other seat eligible, or no second model was set).
-- phase 2: Turn 2 (reviewer/claude-code) is reviewing its own prior work: the reviewer seat and the seat whose diff it reviews are the same provider and the same model (role_pins left no other seat eligible, or no second model was set).
-- phase 3: Turn 0 (executor/claude-code) could not reach its provider (a network drop or a provider-side outage); waiting 30s, then running it again.
+- This run was carried on from its saved spec: intake, research and spec were not repeated.
+- The build was carried on from phase 3: phases 1 to 2 were already finished and kept. 4 commit(s) from the interrupted attempt were folded back into the working tree so the reviewer still sees that work.
+- phase 3: Turn 2 (reviewer/claude-code) is reviewing its own prior work: the reviewer seat and the seat whose diff it reviews are the same provider and the same model (role_pins left no other seat eligible, or no second model was set).
+- phase 3: chat log: credential-shaped content detected in phase 3 turn 2 (reviewer/claude-code, response entry). The log was written verbatim -- nothing was redacted, masked, or altered.
 
 ## For engineers (technical detail)
 
 _Everything above is written for non-engineers; this is the raw detail behind it._
 
-- `Phase 3's own runDispatch() call did not complete successfully: claude-code: The AI provider took too long to answer and was stopped..`
 - `decision: Placement decision: the heavy numeric measurement engine and the forecasters live in a new subpackage 'mizan/crypto/gate/'; only pure-Pydantic seam types live in 'mizan/signal/'. This deviates from the PRD's '[safe]' assumption that all gate/adapter code sits under 'mizan/signal/', because the existing frozen guard 'tests/test_phase1_scope.py::test_signal_package_has_no_network_or_forecasting_implementation' forbids 'numpy'/'timesfm' import lines inside 'mizan/signal/', and the locked constraint explicitly permits new crypto code under 'mizan/crypto/'. The seam ('contract.py', 'requi`
 - `decision: To keep the existing 565 tests green (AC 12), the current 'GateCriteria'/'gate_passed'/'require_passing_gate' are left intact; the measured verdict is a NEW type computed from evidence (Phase 2), added alongside the old caller-attested types rather than deleting them.`
 - `decision: The literal token 'SignalAdapter' is not written anywhere under 'mizan/' except 'contract.py' (keeps 'test_no_concrete_signal_adapter_implementation_ships_under_mizan' green); forecasters conform structurally to a new 'Forecaster' protocol, and 'SignalAdapter' conformance is asserted only from 'tests/'.`
@@ -100,4 +98,4 @@ _Everything above is written for non-engineers; this is the raw detail behind it
 - `decision: 'min_regime_rows' default is 30, carried as metadata; Phase 1 still emits every observed regime as a distinct row.`
 - `decision: The measured gate is NOT wired into 'run_crypto_backtest' in this deliverable (keeps 'test_require_passing_gate_is_not_yet_called_from_backtest_or_crypto_code' honest); live-allocation wiring is a later, out-of-scope phase.`
 - `decision: Validation bounds: 'horizon>=1', 'embargo>=0', 'n_folds>=1', 'min_train>=horizon+1'; an 'InsufficientCandleHistoryError' is raised when a symbol has too few candles to build the requested folds.`
-- `tokens (estimated): 895321 total -- file_exploration 13%, research_input 26%, handoffs 9%, spec_prd 32%, tool_output 1%, model_output 19%`
+- `tokens (estimated): 102479 total -- file_exploration 18%, research_input 0%, handoffs 28%, spec_prd 39%, tool_output 1%, model_output 15%`
