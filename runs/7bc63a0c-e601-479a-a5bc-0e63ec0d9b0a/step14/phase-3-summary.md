@@ -2,12 +2,12 @@
 
 ## What was built
 
-Half of this stage. The scoring machine now has its honesty checks in place, and the first forecaster (Google's TimesFM) has been wired up so it *can* be plugged in and tested. A long list of safety checks was added to prove the forecaster behaves as promised. All existing checks still pass, and the heavy AI software stays optional, as intended.
+Mizan now has a working "judge" that tests a forecasting method honestly: it only scores the forecaster on data it was never shown, checks whether the forecaster's confidence matches what really happened, and breaks the results down coin by coin and by market mood. A first forecaster (Google's TimesFM) was plugged in and genuinely run through this judge. A single command now produces a real pass/fail/"not sure" verdict with reasons, instead of a claim someone typed by hand.
 
 ## What was decided
 
-The forecaster was locked to one specific, freely-usable version — to avoid a newer version with stricter, non-commercial licence terms. An earlier error that pointed the wrong way in a fairness test was corrected, so the test now proves what it claims.
+TimesFM was run against simple yardstick methods and came out as a "fail" — kept as-is, because the goal was a trustworthy verdict, not a winning forecaster. The heavy AI software was kept optional, so people who don't need it aren't forced to install it. The test used safe, made-up price data, as the plan required.
 
 ## What is uncertain
 
-**This stage did not finish.** The final piece — the single command that produces the pass/fail/abstain verdict — was not built. Crucially, the real forecaster was never actually run: this computer couldn't install or download it, so a real result is still pending and may hit limits (disk, memory, internet) elsewhere too. One deeper worry is noted: the way results are combined across coins may look more confident than it should when coins move together. That needs attention before the verdict is trusted for money decisions.
+The stage completed and all checks passed. But the forecaster has only been judged on made-up data — never real exchange prices, so we don't yet know how it performs live. Some earlier religious-ruling references still await expert review. The method for combining per-coin results may be too lenient when coins move together, and needs a second look before it drives money decisions.
