@@ -200,6 +200,37 @@ def test_score_verdict_abstains_rather_than_crash_on_hln_guard_boundary() -> Non
     assert any(r.code == "INSUFFICIENT_DM_HISTORY" for r in verdict.reasons)
 
 
+def test_score_verdict_is_pure_and_deterministic() -> None:
+    evaluation = _evaluation()
+    calibration = _calibration()
+    dm_vs_naive = _dm_rows(p_value=0.01)
+
+    verdict_a = score_verdict(
+        evaluation=evaluation, calibration=calibration, dm_vs_naive=dm_vs_naive
+    )
+    verdict_b = score_verdict(
+        evaluation=evaluation, calibration=calibration, dm_vs_naive=dm_vs_naive
+    )
+    assert verdict_a == verdict_b
+    assert verdict_a.model_dump_json() == verdict_b.model_dump_json()
+
+    dm_vs_comparison = _dm_rows(p_value=0.02)
+    verdict_c = score_verdict(
+        evaluation=evaluation,
+        calibration=calibration,
+        dm_vs_naive=dm_vs_naive,
+        dm_vs_comparison=dm_vs_comparison,
+    )
+    verdict_d = score_verdict(
+        evaluation=evaluation,
+        calibration=calibration,
+        dm_vs_naive=dm_vs_naive,
+        dm_vs_comparison=dm_vs_comparison,
+    )
+    assert verdict_c == verdict_d
+    assert verdict_c.model_dump_json() == verdict_d.model_dump_json()
+
+
 def test_computed_gate_verdict_not_constructed_with_literal_outcome_outside_gate_scoring() -> None:
     import pathlib
 

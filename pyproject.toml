@@ -32,6 +32,17 @@ data = [
     "pandas==3.0.5",
 ]
 
+# PHASE_3_SPEC.md Part A: TimesFM 2.5 zero-shot `Forecaster` adapter
+# (`mizan/crypto/gate/timesfm_forecaster.py`). Kept out of `[project].dependencies` so the base
+# install/CI job stays light (AC 8); only installed when a caller opts in with
+# `pip install 'mizan[timesfm]'`. Exact pins verified live against PyPI at implementation time:
+# `timesfm[torch]==2.0.2` is the latest PyPI release exposing `TimesFM_2p5_200M_torch`;
+# `torch==2.15.0` is the latest PyPI release and satisfies timesfm's own `torch>=2.0.0` extra.
+timesfm = [
+    "torch==2.15.0",
+    "timesfm[torch]==2.0.2",
+]
+
 [dependency-groups]
 dev = [
     "mypy==2.3.1",
@@ -82,6 +93,14 @@ follow_imports_for_stubs = true
 module = "scipy.*"
 follow_imports = "skip"
 follow_imports_for_stubs = true
+
+# `torch`/`timesfm` (PHASE_3_SPEC.md Part A's optional `timesfm` extra,
+# `mizan/crypto/gate/timesfm_forecaster.py`) are never installed in the base mypy run — both
+# imports are lazy, inside `forecast()`, so this only affects type-checking that one deferred
+# import line, not `--strict` for the module overall.
+[[tool.mypy.overrides]]
+module = ["torch.*", "timesfm.*"]
+ignore_missing_imports = true
 
 [tool.ruff]
 target-version = "py311"

@@ -128,6 +128,37 @@ def test_diebold_mariano_raises_on_too_few_points_for_horizon() -> None:
         diebold_mariano(evaluation)
 
 
+def test_diebold_mariano_combined_p_value_is_anticonservative_under_correlation() -> None:
+    realised = [100.0] * 10
+    predicted = [
+        100.3, 99.7, 100.4, 99.6, 100.3, 99.7, 100.4, 99.6, 100.3, 99.7,
+    ]
+    baseline = [
+        101.5, 98.5, 102.0, 98.0, 101.5, 98.5, 102.0, 98.0, 101.5, 98.5,
+    ]
+    single = _manual_evaluation(
+        symbols=["BTC-USD"] * 10,
+        realised=realised,
+        predicted=predicted,
+        baseline_predicted=baseline,
+    )
+    single_p = diebold_mariano(single)[0].p_value
+
+    doubled = _manual_evaluation(
+        symbols=(["BTC-USD"] * 10) + (["ETH-USD"] * 10),
+        realised=realised + realised,
+        predicted=predicted + predicted,
+        baseline_predicted=baseline + baseline,
+    )
+    combined_rows = [r for r in diebold_mariano(doubled) if r.scope == "combined"]
+    assert len(combined_rows) == 1
+    combined_p = combined_rows[0].p_value
+
+    # The second "symbol" is a byte-for-byte copy of the first -- one piece of evidence, not
+    # two independent ones -- so Fisher's method overstates significance when it combines them.
+    assert combined_p < single_p / 2
+
+
 def test_diebold_mariano_is_deterministic() -> None:
     realised = [100.0 + i for i in range(12)]
     predicted = [r + (0.3 if i % 2 == 0 else -0.3) for i, r in enumerate(realised)]

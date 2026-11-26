@@ -52,7 +52,7 @@ ruff check .
 
 ## What is not built
 
-- The validation gate is a typed specification and a prose spec. Its measurements (out-of-sample testing, calibration, per-token and per-regime error, significance tests against baselines) are not implemented yet, and no signal adapter exists.
+- The validation gate is now a measured gate: out-of-sample testing, calibration, per-token and per-regime error, and Diebold-Mariano significance tests against the naive baseline are implemented and tested (`mizan/crypto/gate/`, see [docs/crypto/gate/SCORING.md](docs/crypto/gate/SCORING.md)), and a first real signal adapter exists -- a TimesFM 2.5 zero-shot `Forecaster` (`mizan/crypto/gate/timesfm_forecaster.py`, see [docs/crypto/gate/TIMESFM.md](docs/crypto/gate/TIMESFM.md)) pinned to the Apache-2.0 checkpoint, behind an optional `timesfm` install extra. `run_gate(...)` composes the whole pipeline into one call. All of this has been run and tested only against synthetic, offline candle fixtures, including the one real TimesFM verdict run recorded in TIMESFM.md; a real-data Coinbase/Kraken evaluation run and allocation/CLI wiring (calling `require_passing_measured_gate` from a live trading path) remain unbuilt.
 - The two-speed design (a slow layer that reads world events and a fast layer that trades on short-horizon forecasts) is documented in [docs/crypto/ROADMAP.md](docs/crypto/ROADMAP.md), not built.
 - The pipeline has been tested end to end against simulated prices and mocked exchange responses. Results on real market data are still to come.
 - The fiqh register has not been reviewed by a scholar.

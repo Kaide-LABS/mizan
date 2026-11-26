@@ -138,6 +138,9 @@ def diebold_mariano(
         total_n += n
 
     k = len(per_symbol_p)
+    # Fisher's method assumes each symbol's DM p-value is independent of the others; it is
+    # anti-conservative (overstates significance) when symbols are correlated, as crypto
+    # markets routinely are -- see docs/crypto/gate/SCORING.md's R5 section.
     chi_sq = -2.0 * sum(math.log(p) for p in per_symbol_p)
     combined_p = 1.0 - float(stats.chi2.cdf(chi_sq, df=2 * k))
     results.append(
