@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib.util
+import subprocess
 import sys
 
 import pytest
@@ -37,11 +38,19 @@ def test_non_pinned_model_id_is_rejected_before_any_import(model_id: str) -> Non
 
 
 def test_construction_never_imports_torch_or_timesfm() -> None:
-    assert "torch" not in sys.modules
-    assert "timesfm" not in sys.modules
-    TimesFM25Forecaster()
-    assert "torch" not in sys.modules
-    assert "timesfm" not in sys.modules
+    # Run in a fresh interpreter: inside this pytest process another test may already have
+    # imported torch (e.g. the real-TimesFM run_gate test), so sys.modules here proves nothing.
+    script = (
+        "import sys\n"
+        "from mizan.crypto.gate.timesfm_forecaster import TimesFM25Forecaster\n"
+        "assert 'torch' not in sys.modules and 'timesfm' not in sys.modules, 'imported at import'\n"
+        "TimesFM25Forecaster()\n"
+        "assert 'torch' not in sys.modules and 'timesfm' not in sys.modules, 'imported at build'\n"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", script], capture_output=True, text=True, check=False
+    )
+    assert result.returncode == 0, result.stderr
 
 
 def test_timesfm_forecaster_satisfies_forecaster_protocol() -> None:
