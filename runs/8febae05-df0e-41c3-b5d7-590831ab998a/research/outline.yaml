@@ -1,0 +1,133 @@
+# OSA research outline -- generated from the locked baby PRD. Do not hand-edit mid-run.
+topic: "Pivoting Mizan's crypto market-data ingestion to Binance public data (bulk klines + market-data REST) and removing Coinbase/Kraken"
+items:
+  - slug: "docs-binance-vision-data-binance-vision-public-data"
+    title: "Official documentation: Binance Vision (data.binance.vision public data)"
+    question: "Find the OFFICIAL documentation for \"Binance Vision (data.binance.vision public data)\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 3 years."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-binance-spot-api-data-api-binance-vision-api-v3-kl"
+    title: "Official documentation: Binance Spot API (data-api.binance.vision / api/v3/klines, exchangeInfo)"
+    question: "Find the OFFICIAL documentation for \"Binance Spot API (data-api.binance.vision / api/v3/klines, exchangeInfo)\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 3 years."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-binance-spot-trading-fee-schedule"
+    title: "Official documentation: Binance spot trading fee schedule"
+    question: "Find the OFFICIAL documentation for \"Binance spot trading fee schedule\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 3 years."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-binance-public-data-terms-of-use-licence"
+    title: "Official documentation: Binance public-data terms of use / licence"
+    question: "Find the OFFICIAL documentation for \"Binance public-data terms of use / licence\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 3 years."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-httpx-mocktransport"
+    title: "Official documentation: httpx (MockTransport)"
+    question: "Find the OFFICIAL documentation for \"httpx (MockTransport)\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 3 years."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-duckdb-python-api"
+    title: "Official documentation: DuckDB (Python API)"
+    question: "Find the OFFICIAL documentation for \"DuckDB (Python API)\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 3 years."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-pydantic"
+    title: "Official documentation: Pydantic"
+    question: "Find the OFFICIAL documentation for \"Pydantic\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 3 years."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-mypy"
+    title: "Official documentation: mypy"
+    question: "Find the OFFICIAL documentation for \"mypy\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 3 years."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-ruff"
+    title: "Official documentation: ruff"
+    question: "Find the OFFICIAL documentation for \"ruff\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 3 years."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-pytest"
+    title: "Official documentation: pytest"
+    question: "Find the OFFICIAL documentation for \"pytest\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 3 years."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "binance-vision-bulk-klines"
+    title: "Binance Vision bulk klines file layout"
+    question: "What is the exact URL structure, directory layout (monthly vs daily, spot), CSV column order, and file naming for data.binance.vision spot klines, and how do partial-month and not-yet-published-day cases present?"
+    kind: "research"
+    modules:
+      - "general-web"
+      - "github-debug"
+  - slug: "binance-klines-timestamp-unit"
+    title: "Kline timestamp unit (ms vs us) change"
+    question: "When did Binance spot kline timestamps change between milliseconds and microseconds, how is the unit detectable per file/endpoint, and how must ingestion normalise it to the bar model?"
+    kind: "research"
+    modules:
+      - "general-web"
+      - "github-debug"
+      - "stackoverflow"
+  - slug: "binance-checksums"
+    title: "Binance Vision CHECKSUM files"
+    question: "What checksum files accompany the zipped klines, what algorithm and format do they use, and how should ingestion verify integrity?"
+    kind: "research"
+    modules:
+      - "general-web"
+      - "github-debug"
+  - slug: "binance-market-data-rest"
+    title: "data-api.binance.vision market-data REST"
+    question: "What does the market-data-only REST host expose (/api/v3/klines, /exchangeInfo), what are its limits (interval, 1000-bar cap, pagination), and rate limits, without any key?"
+    kind: "research"
+    modules:
+      - "general-web"
+      - "stackoverflow"
+  - slug: "binance-spot-symbol-availability"
+    title: "Spot symbol existence and listing/delisting dates"
+    question: "Which quote pairs (USDT vs USD) exist for the 14 universe tokens on Binance spot, how to determine listing/delisting date ranges, and how exchangeInfo signals a non-existent or delisted symbol?"
+    kind: "research"
+    modules:
+      - "general-web"
+      - "github-debug"
+  - slug: "binance-spot-taker-fees"
+    title: "Binance spot taker fee tiers"
+    question: "What are Binance's published spot taker fee tiers, what is a documented conservative default for backtesting, and how is it worded in Binance's own fee docs?"
+    kind: "research"
+    modules:
+      - "general-web"
+  - slug: "binance-public-data-licence"
+    title: "Binance public-data terms/licence"
+    question: "What are the licence/terms of use for Binance public data (data.binance.vision and market-data REST), and which parts can be verified as public/open from Binance's own pages?"
+    kind: "research"
+    modules:
+      - "general-web"
+  - slug: "offline-zip-httpx-mocktransport"
+    title: "Offline testing of zipped-CSV ingestion over httpx"
+    question: "How to build httpx.MockTransport fixtures serving an in-memory zip of kline CSV rows and REST JSON so ingestion is fully testable with no network?"
+    kind: "research"
+    modules:
+      - "github-debug"
+      - "stackoverflow"
+execution:
+  timeRange: "last 3 years"
+  batchSize: 4
+  resume: true
+  docsRequired: true
+  academic:
+    enabled: true
+    queries: []
+  githubLookup:
+    enabled: true
+    queries:
+      - "binance public data downloader klines python"
+      - "binance-public-data data.binance.vision klines csv parser"
+      - "data-api.binance.vision klines market data no api key"
+      - "binance vision checksum verify python ingestion"
