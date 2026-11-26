@@ -1,7 +1,10 @@
 """Walk-forward offline forecaster evaluation; see ``docs/crypto/gate/ENGINE.md``.
 
 Ties together the splitter, a `Forecaster`, the DuckDB candle reader and regime labelling into a
-frozen `ForecastEvaluation`. No calibration, no Diebold-Mariano, no verdict (Phase 2).
+frozen `ForecastEvaluation`. The per-observation error fed into `ForecastErrorRow.mae`/`rmse`/
+`mean_error` is percentage error, `(predicted - realised) / realised` -- scale-invariant across
+tokens of different price levels (Phase 2, AC-R2) -- not raw price difference. No calibration, no
+Diebold-Mariano, no verdict (Phase 2 continues these).
 """
 
 from __future__ import annotations
@@ -96,7 +99,7 @@ def evaluate_forecaster(
                 realised = closes[target_index]
                 regime = label_regime_at(closes, t, window=regime_window)
 
-                error = predicted - realised
+                error = (predicted - realised) / realised
                 token_errors.append(error)
                 token_signed.append(error)
                 all_errors.append(error)

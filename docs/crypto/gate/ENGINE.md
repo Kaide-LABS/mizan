@@ -22,8 +22,11 @@ each symbol's closing prices and emits a frozen `ForecastEvaluation`
   position-aligned tuples of every individual OOS observation, carried forward for Phase 2's
   calibration and Diebold-Mariano computations.
 
-Each `ForecastErrorRow` carries `n`, `mae`, `rmse`, and `mean_error` (signed bias, `predicted -
-realised`), with every numpy result converted to a builtin `float`/`int` before construction.
+Each `ForecastErrorRow` carries `n`, `mae`, `rmse`, and `mean_error` (signed bias), with every
+numpy result converted to a builtin `float`/`int` before construction. As of Phase 2, the
+per-observation error feeding these fields is **percentage error**, `(predicted - realised) /
+realised` — a unitless, scale-invariant quantity, not the raw price difference Phase 1 originally
+shipped (which was not comparable across tokens at very different price levels).
 
 ## Running an offline evaluation
 

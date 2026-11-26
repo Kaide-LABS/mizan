@@ -1,13 +1,45 @@
 from __future__ import annotations
 
+import duckdb
 import pytest
 
-from mizan.crypto.gate.candles import build_in_memory_candles
+from mizan.crypto.gate.candles import build_in_memory_candles, synthetic_candles
 from mizan.crypto.gate.evaluate import evaluate_forecaster
 from mizan.crypto.gate.forecaster import NaiveLastValueForecaster, StubForecaster
 from mizan.crypto.gate.splits import InsufficientCandleHistoryError
+from mizan.crypto.models import CandleBar
+from mizan.data.db import ensure_schema, upsert_candles
 
 _SYMBOLS = ["BTC-USD", "ETH-USD", "SOL-USD"]
+
+
+def _scaled(bars: tuple[CandleBar, ...], factor: float) -> tuple[CandleBar, ...]:
+    return tuple(
+        bar.model_copy(
+            update={
+                "open": bar.open * factor,
+                "high": bar.high * factor,
+                "low": bar.low * factor,
+                "close": bar.close * factor,
+            }
+        )
+        for bar in bars
+    )
+
+
+def _build_with_one_symbol_scaled(
+    symbols: list[str], *, periods: int, seed: int, scaled_symbol: str, factor: float
+) -> duckdb.DuckDBPyConnection:
+    con = duckdb.connect(":memory:")
+    ensure_schema(con)
+    for index, symbol in enumerate(symbols):
+        bars = synthetic_candles(
+            symbol=symbol, granularity="1d", periods=periods, seed=seed + index
+        )
+        if symbol == scaled_symbol:
+            bars = _scaled(bars, factor)
+        upsert_candles(con, bars)
+    return con
 
 
 def test_evaluate_forecaster_produces_token_regime_and_aggregate_rows() -> None:
@@ -75,3 +107,23 @@ def test_embargo_does_not_change_reported_errors_for_stateless_forecaster() -> N
     assert eval_a.oos_realised == eval_b.oos_realised
     assert eval_a.aggregate_row.mae == eval_b.aggregate_row.mae
     assert eval_a.aggregate_row.rmse == eval_b.aggregate_row.rmse
+
+
+def test_aggregate_and_regime_error_is_scale_invariant() -> None:
+    con_a = _build_with_one_symbol_scaled(
+        _SYMBOLS, periods=120, seed=7, scaled_symbol="ETH-USD", factor=1.0
+    )
+    con_b = _build_with_one_symbol_scaled(
+        _SYMBOLS, periods=120, seed=7, scaled_symbol="ETH-USD", factor=100.0
+    )
+    eval_a = evaluate_forecaster(con=con_a, forecaster=StubForecaster(seed=7), symbols=_SYMBOLS)
+    eval_b = evaluate_forecaster(con=con_b, forecaster=StubForecaster(seed=7), symbols=_SYMBOLS)
+
+    assert eval_a.aggregate_row.mae == pytest.approx(eval_b.aggregate_row.mae)
+    assert eval_a.aggregate_row.rmse == pytest.approx(eval_b.aggregate_row.rmse)
+    regimes_a = {row.key: row for row in eval_a.per_regime_rows}
+    regimes_b = {row.key: row for row in eval_b.per_regime_rows}
+    assert regimes_a.keys() == regimes_b.keys()
+    for key in regimes_a:
+        assert regimes_a[key].mae == pytest.approx(regimes_b[key].mae)
+        assert regimes_a[key].rmse == pytest.approx(regimes_b[key].rmse)

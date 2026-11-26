@@ -46,3 +46,32 @@ class ForecastEvaluation(MizanBaseModel):
     oos_predicted: tuple[float, ...]
     oos_baseline_predicted: tuple[float, ...]
     oos_regime: tuple[str, ...]
+
+
+class PITBin(MizanBaseModel):
+    """One point on the pooled PIT cumulative curve."""
+
+    nominal_cumulative: float = Field(ge=0.0, le=1.0)
+    observed_cumulative: float = Field(ge=0.0, le=1.0)
+    n: int = Field(ge=0)
+
+
+class ReliabilityBin(MizanBaseModel):
+    """One equal-width bin of the pooled PIT histogram (paired with `PITBin` per Gneiting &
+    Raftery -- the reliability diagram and the PIT histogram are two views of the same pooled
+    PIT values in this phase, not two independently-estimated quantities)."""
+
+    bin_lower: float = Field(ge=0.0, le=1.0)
+    bin_upper: float = Field(ge=0.0, le=1.0)
+    count: int = Field(ge=0)
+
+
+class CalibrationEvidence(MizanBaseModel):
+    """Frozen calibration evidence derived only from an already-computed `ForecastEvaluation`."""
+
+    n_bins: int = Field(ge=2)
+    min_history: int = Field(ge=1)
+    n_total: int = Field(ge=0)
+    n_skipped_warmup: int = Field(ge=0)
+    pit_curve: tuple[PITBin, ...]
+    reliability_bins: tuple[ReliabilityBin, ...]
