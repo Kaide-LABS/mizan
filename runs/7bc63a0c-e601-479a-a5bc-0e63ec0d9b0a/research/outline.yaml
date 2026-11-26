@@ -1,0 +1,159 @@
+# OSA research outline -- generated from the locked baby PRD. Do not hand-edit mid-run.
+topic: "Measured, leakage-safe validation gate for crypto price-forecast signals, with a TimesFM zero-shot adapter"
+items:
+  - slug: "docs-timesfm"
+    title: "Official documentation: TimesFM"
+    question: "Find the OFFICIAL documentation for \"TimesFM\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 4 years (plus foundational forecasting-evaluation literature)."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-google-timesfm-2-5-200m-pytorch"
+    title: "Official documentation: google/timesfm-2.5-200m-pytorch"
+    question: "Find the OFFICIAL documentation for \"google/timesfm-2.5-200m-pytorch\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 4 years (plus foundational forecasting-evaluation literature)."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-hugging-face-hub"
+    title: "Official documentation: Hugging Face Hub"
+    question: "Find the OFFICIAL documentation for \"Hugging Face Hub\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 4 years (plus foundational forecasting-evaluation literature)."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-pytorch"
+    title: "Official documentation: PyTorch"
+    question: "Find the OFFICIAL documentation for \"PyTorch\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 4 years (plus foundational forecasting-evaluation literature)."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-pydantic"
+    title: "Official documentation: Pydantic"
+    question: "Find the OFFICIAL documentation for \"Pydantic\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 4 years (plus foundational forecasting-evaluation literature)."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-mypy"
+    title: "Official documentation: mypy"
+    question: "Find the OFFICIAL documentation for \"mypy\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 4 years (plus foundational forecasting-evaluation literature)."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-ruff"
+    title: "Official documentation: ruff"
+    question: "Find the OFFICIAL documentation for \"ruff\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 4 years (plus foundational forecasting-evaluation literature)."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-pytest"
+    title: "Official documentation: pytest"
+    question: "Find the OFFICIAL documentation for \"pytest\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 4 years (plus foundational forecasting-evaluation literature)."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-duckdb"
+    title: "Official documentation: DuckDB"
+    question: "Find the OFFICIAL documentation for \"DuckDB\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 4 years (plus foundational forecasting-evaluation literature)."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-numpy"
+    title: "Official documentation: NumPy"
+    question: "Find the OFFICIAL documentation for \"NumPy\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 4 years (plus foundational forecasting-evaluation literature)."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-scipy"
+    title: "Official documentation: SciPy"
+    question: "Find the OFFICIAL documentation for \"SciPy\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 4 years (plus foundational forecasting-evaluation literature)."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-statsmodels"
+    title: "Official documentation: statsmodels"
+    question: "Find the OFFICIAL documentation for \"statsmodels\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 4 years (plus foundational forecasting-evaluation literature)."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-pandas"
+    title: "Official documentation: pandas"
+    question: "Find the OFFICIAL documentation for \"pandas\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 4 years (plus foundational forecasting-evaluation literature)."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "timesfm-25-inference"
+    title: "TimesFM 2.5 200m PyTorch inference"
+    question: "How to load, pin, and run google/timesfm-2.5-200m-pytorch for zero-shot point forecasts, its context/horizon limits, licence, and why quantile heads are uncalibrated"
+    kind: "research"
+    modules:
+      - "general-web"
+      - "github-debug"
+  - slug: "purge-embargo-walkforward"
+    title: "Purged/embargoed walk-forward evaluation"
+    question: "How to construct leakage-safe walk-forward splits with purge and embargo for time-series, and why shuffled k-fold leaks"
+    kind: "research"
+    modules:
+      - "general-web"
+      - "academic-papers"
+  - slug: "diebold-mariano"
+    title: "Diebold-Mariano forecast comparison"
+    question: "How to compute a correct one-sided Diebold-Mariano test (loss differential, HAC variance, small-sample correction) against a baseline forecaster"
+    kind: "research"
+    modules:
+      - "general-web"
+      - "academic-papers"
+      - "stackoverflow"
+  - slug: "calibration-pit-reliability"
+    title: "Calibration via PIT and reliability diagrams"
+    question: "How to produce reliability-diagram and PIT-histogram data from forecasts vs realised values, and why Brier alone is insufficient"
+    kind: "research"
+    modules:
+      - "general-web"
+      - "academic-papers"
+  - slug: "optional-extras-packaging"
+    title: "Optional torch/TimesFM dependency extras"
+    question: "How to declare an optional dependency extra so base install/CI omit torch, with runtime import guards and a stub fallback"
+    kind: "research"
+    modules:
+      - "general-web"
+      - "stackoverflow"
+  - slug: "duckdb-candles-fixtures"
+    title: "DuckDB candles querying and synthetic fixtures"
+    question: "How the existing candles table is queried and how to generate deterministic synthetic/fixture candles for offline tests"
+    kind: "research"
+    modules:
+      - "general-web"
+      - "github-debug"
+  - slug: "frozen-pydantic-mypy-strict"
+    title: "Frozen Pydantic models under mypy --strict"
+    question: "Patterns for frozen Pydantic models (discriminated unions, validators) that pass mypy --strict and ruff for gate verdict/adapter output types"
+    kind: "research"
+    modules:
+      - "general-web"
+      - "stackoverflow"
+  - slug: "crypto-regime-labelling"
+    title: "Market-regime labelling for per-regime error rows"
+    question: "Simple, reproducible, leakage-safe ways to label market regimes (e.g. trend/vol buckets) for per-regime error reporting on crypto candles"
+    kind: "research"
+    modules:
+      - "general-web"
+      - "academic-papers"
+execution:
+  timeRange: "last 4 years (plus foundational forecasting-evaluation literature)"
+  batchSize: 4
+  resume: true
+  docsRequired: true
+  academic:
+    enabled: true
+    queries:
+      - "Diebold-Mariano predictive accuracy test one-sided HAC correction"
+      - "purged k-fold cross-validation embargo financial time series de Prado"
+      - "probabilistic calibration PIT histogram reliability diagram forecast evaluation"
+      - "TimesFM decoder-only foundation model time series forecasting zero-shot"
+      - "forecast calibration sharpness proper scoring rules Gneiting"
+  githubLookup:
+    enabled: true
+    queries:
+      - "google-research timesfm pytorch inference example"
+      - "diebold-mariano test python implementation statsmodels"
+      - "purged embargo walk-forward cross validation python mlfinlab"
+      - "PIT histogram reliability diagram python forecasting calibration"
+      - "pydantic frozen discriminated union verdict abstain fail reasons"
