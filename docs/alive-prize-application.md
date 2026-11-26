@@ -19,42 +19,50 @@ Not the pitch: "AI trading bot that makes money via HFT". Profit/HFT is the meth
 
 ## Form fields
 
-- First Name / Last Name / Email / Age: TODO
-- School(s): TODO
-- Organizations: TODO
-- Personal corners of the internet: GitHub (Hafeedh-lab) + TODO
+- First Name: Hafeedh
+- Last Name: Balogun
+- Email: Hafeedh.balogun@gmail.com (from your CV; confirm this is the one you want contacted on)
+- Age: CONFIRM (your Feb 2026 cover letter says 20; may be 21 now)
+- School(s): Pan-Atlantic University, Lagos (BSc Finance)
+- Organizations: Kaide Labs (Founder); PAU Muslim Students' Association (Deputy Amir); Boston University (Research Assistant to Dr. Pamela Icyeza, 2024-2025)
+- Personal corners of the internet: github.com/Kaide-LABS ; hafeedh.notion.site/my-projects ; linkedin.com/in/abdul-hafeedh-balogun ; npmjs.com/package/@kaide-labs/osa
 
 ### What are you working on that makes you come alive? (< 200 words) -- DRAFT (195 words)
 
-I'm building Mizan: open infrastructure for ethical, decentralised investing.
+The tools that decide who builds wealth live inside institutions. Funds read world events, model how crowds will react and trade on it in milliseconds. Ordinary people get none of that, and they usually end up on the losing side of those trades.
 
-Most finance runs on trust you can't verify. Banks and states can freeze your money. "Halal" and "ethical" labels are vouched for by someone you have to believe. AI forecasts sound equally confident whether they're right or wrong.
+I'm building Mizan to close that gap, with the ethics built in. It deals only in assets you own outright: no leverage, no interest, no derivatives, no market manipulation. Those rules are enforced in code and can't be switched off. The first rule set is Islamic finance, because it is precise enough to test.
 
-Mizan replaces each with something checkable. It trades only spot crypto you actually own, so no single authority controls access. Islamic finance rules, drawn from a cited fatwa, are enforced in code and can't be switched off: no interest, no leverage, no derivatives, no market manipulation. Contested rulings are logged as open questions rather than quietly decided.
+Mizan will work at two speeds. A slow layer reads global events and predicts how people and markets will react, using crowd simulation (MiroFish) and a model designed to be calibrated about its own uncertainty (Inkling 2). A fast layer acts on those forecasts with spot-only trades. Between them sits a gate: no prediction moves money until it beats simple baselines on data it has never seen.
 
-The prediction layer combines global event data, crowd-reaction simulation (MiroFish), time-series forecasting (TimesFM) and Inkling 2, a model trained to be calibrated about its own uncertainty. Nothing it predicts can move money until it has been tested against what actually happened, asset by asset.
+Individuals will use it directly; institutions that pass returns back to savers can license it. Nobody handed me access either, so I'm building it. The ethical rules and the gate already exist.
 
-Nearly two billion Muslims, and anyone who wants principled finance, are underserved by banks, crypto and overconfident AI. I want to give them a system whose ethics and predictions they can audit themselves.
+> Last sentence updated 2026-11-25: crypto V1 is built (6 phases, 565 tests passing); the full pipeline runs end to end on simulated prices; a real-data run is still to do (exchange APIs unreachable from this network).
+> Link field under this question: the Mizan repo is NOT on GitHub yet (local repo has no remote). Push it (public, README with architecture + fiqh register) before submitting, or link github.com/Kaide-LABS.
 
-The rules engine and backtester are built; I'm now extending them to crypto with a live demo.
+### What are personal stories that have shaped you? (< 200 words) -- DRAFT (191 words)
 
-> Check before submitting: the last sentence. Equity engine exists but has not run on real data; crypto version not yet built. Safer alternative: "I'm now building the crypto version and a live demo."
-> Link field under this question: GitHub repo (README with architecture + fiqh register at minimum).
+At 16, from Lagos, I cold-pitched about 3,000 realtors across the US, Canada and the UK. It taught me the rule I still work by: find someone's most painful, expensive problem, solve it end to end, and let the value speak.
 
-### What are personal stories that have shaped you? (< 200 words) -- TODO (needs your notes)
+At 18, I joined a Boston University economist's research team as its least experienced assistant. In my first week I built a tool that cleared two weeks of the team's data collection in three days. I was the only assistant she kept on, and I finished top of my finance cohort. It's a habit: give me an opening and I outwork the room. It showed again this October, when I won my university's hackathon with the highest score in both rounds.
 
-Prompts:
-- Where you grew up; what you saw about money, banks, access to finance.
-- When faith and money first collided for you (avoiding riba, family experience).
-- What got you building things; obstacles overcome.
-- Unusual habits (how you work/learn).
+Then I started Kaide Labs. Building an AI company from Lagos, through a brutal exchange rate, I put every cent into it and lived mostly on bread and milk, losing nearly ten pounds. I'm not proud of that; it wasn't a wise way to treat myself. But it answered the question I needed answered: did I believe in this, or just like the idea?
 
-### Brag about yourself: five things you're most proud of -- TODO
+I did. I still do.
 
-Candidates:
-- Mizan V1: 7 phases specced and shipped.
-- OSA (if it's yours): AI spec-and-build system used to ship your own projects.
-- solvo-pilot-onramp / other projects, research, awards, scores, users/revenue.
+### Brag about yourself: five things you're most proud of -- DRAFT (164 words)
+
+1. Kaide Labs. I founded a forward-deployed AI engineering practice, shipped 10+ engagements and signed two paying clients, getting into rooms with YC-backed and venture-backed founders off cold demos alone.
+
+2. OSA, my open-source tool on npm. One prompt becomes a locked plan, a researched spec and a build where one AI model writes and a different one reviews, then an agent tests the result against every acceptance criterion. I built Mizan with it.
+
+3. First place at my university's hackathon, with the highest score in both rounds. Staff write hostel policy in plain English; deterministic code decides every allocation and gives a reason for it, so the AI never decides who gets a bed.
+
+4. Top of my finance cohort at Pan-Atlantic University (4.86 CGPA) while working 20 to 30 hours a week to support myself.
+
+5. PaperBank, a past-exam-paper search bot I built solo. It runs on Microsoft Teams and is about to roll out to all 2,500+ students at Pan-Atlantic University.
+
+> Check before submitting: CGPA is 4.86 on the CV and 4.9 on the brag sheet (used 4.86); the audit-tech client stays unnamed (NDA); Mundostra figures left out because the CV (~34s, ~$0.02) and portfolio (~80s, ~$0.014, demo) disagree.
 
 ## Sources checked
 
