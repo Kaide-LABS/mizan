@@ -10,6 +10,10 @@ dependencies = [
     "duckdb==1.5.5",
     "pyarrow==25.0.1",
     "matplotlib==3.11.1",
+    # Promoted to an explicit base dependency in PHASE_1_SPEC.md (crypto validation-gate engine,
+    # `mizan/crypto/gate/`) — already present transitively via matplotlib/pyarrow, so pinning it
+    # exactly keeps the deterministic seeded `numpy.random.default_rng` behaviour reproducible.
+    "numpy==2.2.6",
 ]
 
 [project.optional-dependencies]
