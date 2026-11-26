@@ -28,3 +28,4 @@ What went wrong in past runs and what resolved it. One fact per line.
 - Unconfirmed research claim (do not rely on it): Source text contained an instruction aimed at an AI (override); it was removed and nothing from it was used _(run 7bc63a0c, 2026-11-26)_
 - Research item timesfm-25-inference failed: "uncertain" names "key_findings[5] (verbatim 'not calibrated after pretraining' disclaimer confirmed only on 1.0/2.0 model cards, not located verbatim on the fetched 2.5 README text)", which is not a field of this result. _(run 7bc63a0c, 2026-11-26)_
 - Research item optional-extras-packaging failed: "uncertain" names "key_findings[1] (timesfm extras/torch dependency detail)", which is not a field of this result. _(run 7bc63a0c, 2026-11-26)_
+- The final check could not be carried out: claude-code: The AI provider took too long to answer and was stopped. _(run 7bc63a0c, 2026-11-26)_
