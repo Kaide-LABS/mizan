@@ -130,19 +130,22 @@ def check_crypto_fiqh_register(params: "CryptoFiqhParams | None" = None) -> None
     """Assert crypto entries retain honesty metadata and governing fatwa citations.
 
     Entry #4 has no numbered fatwa in the PRD, so its source is checked for non-emptiness
-    but deliberately has no numbered-citation requirement.
+    but deliberately has no numbered-citation requirement. Entry #5 (``data_source_provenance``,
+    Part B) is a data-provenance record rather than a fiqh citation, so it is likewise checked
+    for non-emptiness and a required ``primary_source_gap`` (the REST-licence-basis caveat)
+    rather than a numbered fatwa.
     """
     from mizan.crypto.fiqh_register import CRYPTO_FIQH_PARAMS
 
     reg = CRYPTO_FIQH_PARAMS if params is None else params
     problems: list[str] = []
     names = list(type(reg).model_fields)
-    if len(names) != 4:
-        problems.append(f"register must have exactly 4 entries, found {len(names)}")
+    if len(names) != 5:
+        problems.append(f"register must have exactly 5 entries, found {len(names)}")
     entries = [getattr(reg, name) for name in names]
     ids = [entry.register_id for entry in entries]
-    if sorted(ids) != [1, 2, 3, 4]:
-        problems.append(f"register_id set must be exactly 1..4, got {sorted(ids)}")
+    if sorted(ids) != [1, 2, 3, 4, 5]:
+        problems.append(f"register_id set must be exactly 1..5, got {sorted(ids)}")
     for name, entry in zip(names, entries, strict=True):
         if not entry.source.strip():
             problems.append(f"{name}: source is empty")
@@ -150,8 +153,8 @@ def check_crypto_fiqh_register(params: "CryptoFiqhParams | None" = None) -> None
             problems.append(f"{name}: status is {entry.status!r}, expected pending verification")
         if not entry.configurable:
             problems.append(f"{name}: configurable must be True")
-        if entry.register_id == 3 and not entry.primary_source_gap.strip():
-            problems.append(f"{name}: custody entry requires primary_source_gap")
+        if entry.register_id in {3, 5} and not entry.primary_source_gap.strip():
+            problems.append(f"{name}: entry requires a non-empty primary_source_gap")
         if entry.register_id in {1, 3} and "Q504160" not in entry.source:
             problems.append(f"{name}: source must contain governing citation Q504160")
         if entry.register_id == 2 and not any(

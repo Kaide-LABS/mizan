@@ -67,11 +67,47 @@ def _verify_checksum(zip_bytes: bytes, checksum_text: str) -> None:
         raise BinanceChecksumError("bulk zip SHA-256 does not match its .CHECKSUM sidecar")
 
 
+def _verified_digest_path(zip_path: Path) -> Path:
+    """The sidecar marker path recording the SHA-256 digest a cached zip was verified against
+    at write time (Part B, red-team R1). Lives next to the cached zip, same stem, `.sha256` ext."""
+    return zip_path.with_suffix(zip_path.suffix + ".sha256")
+
+
 def _fetch_bulk_zip(url: str, *, client: httpx.Client, cache_dir: Path) -> bytes | None:
+    """Fetch one bulk Vision zip, cache-first.
+
+    Not-yet-published units (a 404 on the zip itself) return ``None`` rather than raising — the
+    orchestrator records the unit as unpublished and falls through to the next layer; a single
+    404 is never treated as proof the symbol was never listed (Part B §"Not-yet-published day").
+
+    A missing (404) `.CHECKSUM` sidecar is a loud `BinanceChecksumError` (fail closed): an
+    archive period Binance publishes without a checksum is unavailable, never ingested
+    unverified.
+
+    Cache reads are NOT trusted blindly (Part B, red-team R1): every cache hit re-computes the
+    SHA-256 of the bytes just read from disk and compares it against the digest recorded
+    alongside the zip at write time. A truncated/corrupted/tampered cached zip — or a cache
+    entry missing its digest marker — raises `BinanceChecksumError` on read rather than being
+    silently parsed.
+    """
     key = url.removeprefix(f"{_BULK_BASE}/").removesuffix(".zip").replace("/", "_")
     path = cache_path(cache_dir=cache_dir, source="binance/klines", key=key, ext="zip")
+    digest_path = _verified_digest_path(path)
     if is_cached(path):
-        return path.read_bytes()
+        cached_bytes = path.read_bytes()
+        if not is_cached(digest_path):
+            raise BinanceChecksumError(
+                f"cached bulk zip at {path} has no recorded verified-digest marker; "
+                "refusing to parse an unverifiable cache entry"
+            )
+        recorded_digest = digest_path.read_text(encoding="utf-8").strip()
+        actual_digest = hashlib.sha256(cached_bytes).hexdigest()
+        if recorded_digest != actual_digest:
+            raise BinanceChecksumError(
+                f"cached bulk zip at {path} does not match its recorded verified digest "
+                "(corrupted or tampered on disk); refusing to parse it"
+            )
+        return cached_bytes
 
     response = client.get(url)
     if response.status_code == 404:
@@ -86,6 +122,7 @@ def _fetch_bulk_zip(url: str, *, client: httpx.Client, cache_dir: Path) -> bytes
     _verify_checksum(zip_bytes, checksum_response.text)
 
     write_raw_json(path, zip_bytes)
+    write_raw_json(digest_path, hashlib.sha256(zip_bytes).hexdigest().encode("ascii"))
     return zip_bytes
 
 
@@ -218,6 +255,15 @@ def fetch_binance_candles(
     client: httpx.Client,
     cache_dir: Path,
 ) -> tuple[CandleBar, ...]:
+    """Fetch and stitch bars for one ticker over ``[start, end]``.
+
+    Never backfills or invents: a completed month whose bulk zip 404s contributes no bars for
+    that month and the loop simply continues to the next month (Part B §"Not-yet-published
+    day" — a single 404 is a recorded gap in the caller's `BinanceSymbolReport`, never proof the
+    symbol was never listed). The REST tail only ever extends forward from the latest bulk bar
+    (or from ``start`` if no bulk bar exists), so it never silently papers over an interior
+    bulk-month 404 with fabricated REST rows for that same month.
+    """
     if granularity not in _SUPPORTED_GRANULARITIES:
         raise UnsupportedGranularityError(granularity)
     symbol = symbol_for(ticker)

@@ -16,6 +16,7 @@ from mizan.core.base import MizanBaseModel
 from mizan.core.caveats import Caveat
 from mizan.crypto.backtest import CryptoBacktestResult
 from mizan.crypto.fiqh_register import CRYPTO_FIQH_PARAMS, CryptoFiqhParams, CustodyModel
+from mizan.crypto.models import BinanceSymbolReport
 from mizan.crypto.screening import CryptoTokenVerdict
 from mizan.reporting.plots import render_crypto_equity_curve_plot
 from mizan.reporting.report import render_caveats_banner
@@ -36,18 +37,23 @@ class CryptoReportInput(MizanBaseModel):
     backtest_result: CryptoBacktestResult
     fiqh_params: CryptoFiqhParams = CRYPTO_FIQH_PARAMS
     token_verdicts: tuple[CryptoTokenVerdict, ...]
+    symbol_reports: tuple[BinanceSymbolReport, ...] = ()
+    """Per-ticker Binance ingestion reports (Part B). Defaults to empty for callers that have
+    not wired ingestion reports through yet; `render_crypto_data_provenance` renders an explicit
+    "no report available" sentence in that case rather than silently omitting the section."""
 
 
 def render_crypto_fiqh_register(fiqh_params: CryptoFiqhParams) -> str:
     """Renders one ``<section id="fiqh-register">`` table, one row per ``CryptoFiqhParams`` field,
-    sorted by ``.register_id``. Asserts exactly 4 rows are produced."""
+    sorted by ``.register_id``. Asserts exactly 5 rows are produced (Part B adds register #5,
+    ``data_source_provenance``)."""
     entries = sorted(
         ((name, getattr(fiqh_params, name)) for name in type(fiqh_params).model_fields),
         key=lambda item: item[1].register_id,
     )
-    if len(entries) != 4:
+    if len(entries) != 5:
         raise AssertionError(
-            f"render_crypto_fiqh_register: expected exactly 4 fields, got {len(entries)}"
+            f"render_crypto_fiqh_register: expected exactly 5 fields, got {len(entries)}"
         )
     rows: list[str] = []
     for name, param in entries:
@@ -72,6 +78,66 @@ def render_crypto_fiqh_register(fiqh_params: CryptoFiqhParams) -> str:
         "<th>Status</th></tr></thead>"
         f"<tbody>{table_rows}</tbody></table></section>"
     )
+
+
+def render_crypto_data_provenance(symbol_reports: tuple[BinanceSymbolReport, ...]) -> str:
+    """Renders one ``<section id="data-provenance">`` disclosing three Part-B red-team findings
+    that a per-token verdict/summary table does not surface on its own:
+
+    - R4: when ingested tokens have non-identical ``[first_date, last_date]`` ranges, states
+      prominently that this equal-weight backtest spans unequal per-token histories.
+    - R5: any ``status`` other than ``"TRADING"`` is a flagged freeze-risk caveat, not a clean
+      success.
+    - R6: discloses when any backtested bar is REST-sourced (``source="binance_data_api_klines"``)
+      from the unverified-licence ``data-api.binance.vision`` host.
+
+    Renders an explicit "no report available" sentence rather than an empty section when
+    ``symbol_reports`` is empty.
+    """
+    if not symbol_reports:
+        return (
+            '<section id="data-provenance"><h2>Data Provenance</h2>'
+            "<p>No Binance ingestion report is available for this run.</p></section>"
+        )
+
+    paragraphs: list[str] = []
+
+    ranges = {
+        (r.first_date, r.last_date)
+        for r in symbol_reports
+        if r.first_date is not None and r.last_date is not None
+    }
+    if len(ranges) > 1:
+        paragraphs.append(
+            "<p><strong>Unequal token histories:</strong> the ingested tokens do not share the "
+            "same first/last observed date on Binance — spot listing dates differ sharply "
+            "across this universe. This equal-weight backtest spans unequal per-token "
+            "histories, not one uniform window; treat cross-token comparisons accordingly.</p>"
+        )
+
+    non_trading = sorted(
+        (r for r in symbol_reports if r.status is not None and r.status != "TRADING"),
+        key=lambda r: r.ticker,
+    )
+    for r in non_trading:
+        paragraphs.append(
+            "<p><strong>Freeze-risk caveat:</strong> "
+            f"{_escape(r.ticker)} ({_escape(r.binance_symbol)}) reports Binance exchangeInfo "
+            f"status {_escape(r.status or '')}, not TRADING — flagged as a freeze/halt risk, "
+            "not treated as a clean, freely-tradable success.</p>"
+        )
+
+    rest_tickers = sorted(r.ticker for r in symbol_reports if r.has_rest_bars)
+    if rest_tickers:
+        paragraphs.append(
+            "<p><strong>Unverified-licence REST data disclosure:</strong> the recent tail for "
+            f"{_escape(', '.join(rest_tickers))} is sourced from data-api.binance.vision "
+            '(source="binance_data_api_klines"), whose licence basis fiqh register #5 records '
+            "as unverified, not assumed open — this result depends in part on that data.</p>"
+        )
+
+    body = "".join(paragraphs) if paragraphs else "<p>No data-provenance caveats for this run.</p>"
+    return f'<section id="data-provenance"><h2>Data Provenance</h2>{body}</section>'
 
 
 def render_crypto_token_verdicts(token_verdicts: tuple[CryptoTokenVerdict, ...]) -> str:
@@ -156,13 +222,16 @@ def render_crypto_report(
     """
     caveats_html = render_caveats_banner(active_caveats)
     fiqh_html = render_crypto_fiqh_register(data.fiqh_params)
+    provenance_html = render_crypto_data_provenance(data.symbol_reports)
     verdicts_html = render_crypto_token_verdicts(data.token_verdicts)
     summary_html = render_crypto_backtest_summary(data.backtest_result)
     plots_html = _render_crypto_plots_section(
         render_crypto_equity_curve_plot(data.backtest_result.daily_snapshots)
     )
 
-    body = caveats_html + fiqh_html + verdicts_html + summary_html + plots_html
+    body = (
+        caveats_html + fiqh_html + provenance_html + verdicts_html + summary_html + plots_html
+    )
     return (
         "<!DOCTYPE html>"
         '<html lang="en"><head><meta charset="utf-8"><title>Mizan Crypto Report</title></head>'

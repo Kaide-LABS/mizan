@@ -100,7 +100,7 @@ Per the baby-PRD's and this phase's own framing, pass or fail for TimesFM is acc
 fabricated or silently-skipped run is not. This run genuinely failed the gate: on this synthetic,
 offline candle fixture, TimesFM 2.5's zero-shot point forecast was not significantly better than
 the naive last-value baseline at `alpha=0.05`. This says nothing about TimesFM's performance on
-real market data -- the fixture is synthetic, not a claim about live Coinbase/Kraken candles.
+real market data -- the fixture is synthetic, not a claim about live Binance candles.
 
 This is a single recorded data point, not a timeout budget. A future CI job that wants to run
 this unattended should size its timeout from the ~122s/~925 MB figures above, not from a

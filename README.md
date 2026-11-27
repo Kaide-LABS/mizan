@@ -17,7 +17,7 @@ Institutions have the information, the speed and the protection that ordinary pe
 - **Locked rules.** Spot only. No leverage, no margin, no interest, no futures or options, no synthetic exposure. These are constants in `mizan/config/invariants.py`, checked at startup, and the tests prove each one cannot be switched off.
 - **No fake orders.** An order resolves to a fill or a rejection. There is no pending, resting or cancelable order type (`mizan/execution/intent.py`).
 - **Token screening.** A fixed 14-token universe plus a default-reject list (lending, exchange-margin and speculative tokens). Every verdict carries a written reason and a citation. The fiqh register cites islamqa.info Q504160, and every entry is marked `PENDING_SCHOLARLY_VERIFICATION` until a scholar has reviewed it.
-- **Data ingestion.** Public Coinbase candles, with Kraken as the fallback. No API keys. Raw responses are cached on disk and candles are stored in DuckDB, on a 24/7 UTC clock.
+- **Data ingestion.** Public Binance data only -- `data.binance.vision` bulk klines archives (SHA-256-verified against their `.CHECKSUM` sidecars, re-verified on every cache read, never both archives) plus `data-api.binance.vision` REST klines for the recent tail. No API keys. Raw responses are cached on disk and candles are stored in DuckDB, on a 24/7 UTC clock. Missing/not-yet-published days are recorded as explicit gaps, never backfilled or invented; a delisted or never-listed universe token halts ingestion loudly rather than substituting another symbol.
 - **Fee-aware backtest.** Equal-weight, long-only, periodically rebalanced baseline. Fees and slippage apply to every trade and can never be zero.
 - **Signal seam.** `mizan/signal/` defines the contract a signal adapter must meet (provenance and licence, and either a calibrated probability or an explicit abstention) and the gate it must pass before use. See [docs/crypto/VALIDATION_GATE.md](docs/crypto/VALIDATION_GATE.md).
 - **One command, one report.** `mizan crypto-pipeline` fetches, screens, backtests and writes a self-contained HTML report, including a survivorship-bias warning and an exchange-custody caveat.
@@ -40,7 +40,26 @@ mizan crypto-pipeline \
   --output-path report.html
 ```
 
-Optional flags: `--interval-days` (rebalance interval, default 30), `--granularity` (default `1d`), `--taker-fee-rate` (default 0.006), `--slippage-rate` (default 0.0005).
+Optional flags: `--interval-days` (rebalance interval, default 30), `--granularity` (default `1d`), `--taker-fee-rate` (default 0.001 -- Binance's documented Regular/VIP-0 spot taker rate, no BNB discount; this default is secondary-sourced and provisional pending verification against Binance's own fee page), `--slippage-rate` (default 0.0005). Both cost rates are structurally forbidden from being exactly zero, including via these flags.
+
+### Pulling real Binance data
+
+`mizan crypto-pipeline` above runs end to end but is normally exercised in tests against a mocked
+transport -- it has not, as of this writing, been run end to end against real Binance servers as
+part of this repository's own verification. `scripts/binance_live_pull.py` is a separate,
+standalone, manual command that makes real HTTP requests to `data.binance.vision` and
+`data-api.binance.vision` and writes real candles into a local DuckDB file and cache:
+
+```
+python scripts/binance_live_pull.py \
+  --start-date 2024-01-01 --end-date 2024-01-31 \
+  --db-path data/mizan.duckdb --cache-dir data/cache
+```
+
+It is never imported by `mizan/`, by any test, or by CI (`tests/test_scrub_guard.py` enforces
+this). It issues plain, single-shot requests with no rate-limit or backoff handling -- do not run
+it in a loop or from an automated job; repeated/aggressive polling can trigger a temporary Binance
+IP ban.
 
 Checks:
 
@@ -52,7 +71,7 @@ ruff check .
 
 ## What is not built
 
-- The validation gate is now a measured gate: out-of-sample testing, calibration, per-token and per-regime error, and Diebold-Mariano significance tests against the naive baseline are implemented and tested (`mizan/crypto/gate/`, see [docs/crypto/gate/SCORING.md](docs/crypto/gate/SCORING.md)), and a first real signal adapter exists -- a TimesFM 2.5 zero-shot `Forecaster` (`mizan/crypto/gate/timesfm_forecaster.py`, see [docs/crypto/gate/TIMESFM.md](docs/crypto/gate/TIMESFM.md)) pinned to the Apache-2.0 checkpoint, behind an optional `timesfm` install extra. `run_gate(...)` composes the whole pipeline into one call. All of this has been run and tested only against synthetic, offline candle fixtures, including the one real TimesFM verdict run recorded in TIMESFM.md; a real-data Coinbase/Kraken evaluation run and allocation/CLI wiring (calling `require_passing_measured_gate` from a live trading path) remain unbuilt.
+- The validation gate is now a measured gate: out-of-sample testing, calibration, per-token and per-regime error, and Diebold-Mariano significance tests against the naive baseline are implemented and tested (`mizan/crypto/gate/`, see [docs/crypto/gate/SCORING.md](docs/crypto/gate/SCORING.md)), and a first real signal adapter exists -- a TimesFM 2.5 zero-shot `Forecaster` (`mizan/crypto/gate/timesfm_forecaster.py`, see [docs/crypto/gate/TIMESFM.md](docs/crypto/gate/TIMESFM.md)) pinned to the Apache-2.0 checkpoint, behind an optional `timesfm` install extra. `run_gate(...)` composes the whole pipeline into one call. All of this has been run and tested only against synthetic, offline candle fixtures, including the one real TimesFM verdict run recorded in TIMESFM.md; a real-data Binance evaluation run and allocation/CLI wiring (calling `require_passing_measured_gate` from a live trading path) remain unbuilt.
 - The two-speed design (a slow layer that reads world events and a fast layer that trades on short-horizon forecasts) is documented in [docs/crypto/ROADMAP.md](docs/crypto/ROADMAP.md), not built.
 - The pipeline has been tested end to end against simulated prices and mocked exchange responses. Results on real market data are still to come.
 - The fiqh register has not been reviewed by a scholar.

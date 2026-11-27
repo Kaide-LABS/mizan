@@ -48,7 +48,7 @@ def test_generate_crypto_rebalance_dates_rejects_non_positive_interval(
 
 def test_backtest_cost_params_defaults() -> None:
     params = BacktestCostParams()
-    assert params.taker_fee_rate == 0.006
+    assert params.taker_fee_rate == 0.001
     assert params.slippage_rate == 0.0005
 
 
@@ -66,7 +66,7 @@ def test_apply_allocation_with_costs_one_ticker_buy_known_numbers() -> None:
     portfolio = Portfolio(cash=1000.0, holdings={})
     instruction = AllocationInstruction(target_weights={"BTC": 1.0})
     result = apply_allocation_with_costs(portfolio, instruction, {"BTC": 100.0})
-    expected_quantity = 1000.0 / (100.0 * 1.0005 * 1.006)
+    expected_quantity = 1000.0 / (100.0 * 1.0005 * 1.001)
     assert result.holdings["BTC"].quantity == pytest.approx(expected_quantity)
     assert result.cash == pytest.approx(0.0, abs=1e-6)
 

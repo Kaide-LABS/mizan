@@ -32,10 +32,10 @@ def _verdicts_from_screen_universe() -> tuple[CryptoTokenVerdict, ...]:
     )
 
 
-def test_render_crypto_fiqh_register_has_exactly_four_rows() -> None:
+def test_render_crypto_fiqh_register_has_exactly_five_rows() -> None:
     html_out = render_crypto_fiqh_register(CRYPTO_FIQH_PARAMS)
     tbody = html_out.split("<tbody>")[1].split("</tbody>")[0]
-    assert tbody.count("<tr>") == 4
+    assert tbody.count("<tr>") == 5
     assert "exchange_qabd_hukmi" in html_out
 
 

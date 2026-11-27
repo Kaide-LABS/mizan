@@ -9,10 +9,10 @@ from mizan.crypto.fiqh_register import CRYPTO_FIQH_PARAMS, CustodyModel
 
 def test_crypto_fiqh_register_is_complete() -> None:
     check_crypto_fiqh_register()
-    assert len(type(CRYPTO_FIQH_PARAMS).model_fields) == 4
+    assert len(type(CRYPTO_FIQH_PARAMS).model_fields) == 5
     ids = {getattr(CRYPTO_FIQH_PARAMS, name).register_id
            for name in type(CRYPTO_FIQH_PARAMS).model_fields}
-    assert ids == {1, 2, 3, 4}
+    assert ids == {1, 2, 3, 4, 5}
 
 
 def _entries() -> list[FiqhParam[Any]]:
@@ -41,8 +41,16 @@ def test_custody_entry_states_freeze_risk_unmodelled() -> None:
     assert "self-custody" in gap
 
 
-def test_register_ids_are_exactly_one_to_four() -> None:
-    assert {entry.register_id for entry in _entries()} == {1, 2, 3, 4}
+def test_register_ids_are_exactly_one_to_five() -> None:
+    assert {entry.register_id for entry in _entries()} == {1, 2, 3, 4, 5}
+
+
+def test_data_source_provenance_entry_records_cc_license_and_unverified_rest_basis() -> None:
+    entry = CRYPTO_FIQH_PARAMS.data_source_provenance
+    assert entry.register_id == 5
+    assert entry.value == "USDT"
+    assert "CC BY-NC-SA" in entry.source
+    assert "unverified" in entry.primary_source_gap.lower()
 
 
 def test_check_rejects_blanked_source() -> None:
@@ -87,3 +95,4 @@ def test_default_values() -> None:
     assert CRYPTO_FIQH_PARAMS.staking_rewards_enabled.value is False
     assert CRYPTO_FIQH_PARAMS.custody_model.value is CustodyModel.EXCHANGE_QABD_HUKMI
     assert CRYPTO_FIQH_PARAMS.memecoin_exclusion_enabled.value is True
+    assert CRYPTO_FIQH_PARAMS.data_source_provenance.value == "USDT"

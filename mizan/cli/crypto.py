@@ -124,7 +124,11 @@ def run(args: argparse.Namespace) -> int:
         )
         result = CryptoBacktestResult.model_validate(envelope.payload)
 
-        report_input = CryptoReportInput(backtest_result=result, token_verdicts=token_verdicts)
+        report_input = CryptoReportInput(
+            backtest_result=result,
+            token_verdicts=token_verdicts,
+            symbol_reports=tuple(report for _, report in sorted(reports.items())),
+        )
         active_caveats = resolve_crypto_report_caveats(
             envelope.active_caveats, CRYPTO_FIQH_PARAMS
         )

@@ -43,7 +43,13 @@ class BacktestCostParams(MizanBaseModel):
     (``Field(gt=0.0)``) — PRD "costs never zero by default" read as a construction-time fact, not
     merely a non-zero default a caller could override away (§A2, §Spec assumptions)."""
 
-    taker_fee_rate: float = Field(default=0.006, gt=0.0)
+    # 0.001 (0.10%) is Binance's documented Regular/VIP-0 spot taker rate, no BNB fee discount
+    # applied. This default is SECONDARY-SOURCED (research flagged it for a human spot-check
+    # against Binance's own fee schedule page, not verified against a primary Binance source in
+    # this repo) — provisional pending that verification (Part B §S1). Overridable via this
+    # constructor and the `--taker-fee-rate` CLI flag; `Field(gt=0.0)` keeps it structurally
+    # non-zero at every call site, including an override of exactly `0.0` (Part B, red-team R2).
+    taker_fee_rate: float = Field(default=0.001, gt=0.0)
     slippage_rate: float = Field(default=0.0005, gt=0.0)
 
 

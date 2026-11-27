@@ -21,7 +21,7 @@ class CryptoFiqhParams(MizanBaseModel):
         value=True,
         source=(
             "islamqa.info Q504160: USDC is the cash leg, yield 0; "
-            "Coinbase USDC rewards never modelled."
+            "exchange USDC rewards (e.g. Binance) never modelled."
         ),
     )
     staking_rewards_enabled: FiqhParam[bool] = FiqhParam(
@@ -32,7 +32,7 @@ class CryptoFiqhParams(MizanBaseModel):
     custody_model: FiqhParam[CustodyModel] = FiqhParam(
         register_id=3,
         value=CustodyModel.EXCHANGE_QABD_HUKMI,
-        source="islamqa.info Q504160: exchange custody accepted as qabd hukmi for V1.",
+        source="islamqa.info Q504160: Binance exchange custody accepted as qabd hukmi for V1.",
         primary_source_gap=(
             "FTX-type failure and freeze risk are caveated-not-modelled; "
             "self-custody is the long-term target."
@@ -43,12 +43,29 @@ class CryptoFiqhParams(MizanBaseModel):
         value=True,
         source="Maysir/gharar basis: memecoin exclusion is enabled by default as a parameter.",
     )
+    data_source_provenance: FiqhParam[str] = FiqhParam(
+        register_id=5,
+        value="USDT",
+        source=(
+            "Bulk candle archives (data.binance.vision) are licensed CC BY-NC-SA 4.0 under the "
+            "Binance Vision Dataset Terms v1.0 (2026-08-26). Quote asset is USDT for all 14 "
+            "universe tokens (BTCUSDT, ETHUSDT, ...) — the global spot host this build is "
+            "restricted to has no USD-quoted market for this universe."
+        ),
+        primary_source_gap=(
+            "UNVERIFIED: the licence basis of data-api.binance.vision (the REST host used for "
+            "the recent, not-yet-archived tail, source=\"binance_data_api_klines\") is NOT the "
+            "same CC BY-NC-SA 4.0 bulk-archive terms and has not been confirmed from a primary "
+            "Binance source. It is recorded as unverified, not assumed open, and the report "
+            "discloses whenever a backtest result depends on REST-sourced bars."
+        ),
+    )
 
     @model_validator(mode="after")
-    def _register_ids_are_exactly_one_to_four(self) -> CryptoFiqhParams:
+    def _register_ids_are_exactly_one_to_five(self) -> CryptoFiqhParams:
         ids = sorted(getattr(self, name).register_id for name in type(self).model_fields)
-        if ids != [1, 2, 3, 4]:
-            raise ValueError(f"crypto fiqh register_id set must be exactly 1..4; got {ids}")
+        if ids != [1, 2, 3, 4, 5]:
+            raise ValueError(f"crypto fiqh register_id set must be exactly 1..5; got {ids}")
         return self
 
 

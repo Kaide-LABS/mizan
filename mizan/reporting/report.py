@@ -97,7 +97,7 @@ CAVEAT_DESCRIPTIONS: dict[Caveat, str] = {
     ),
     Caveat.CUSTODY_FREEZE_RISK: (
         "Exchange-custody and freeze risk: crypto assets in this backtest are modelled as held "
-        "in exchange custody (qabd hukmi, constructive possession), not self-custodied. "
+        "in Binance exchange custody (qabd hukmi, constructive possession), not self-custodied. "
         "Exchange failure (FTX-type) and asset-freeze risk are not modelled anywhere in this "
         "run's numbers; self-custody is this project's long-term target, not its current state."
     ),

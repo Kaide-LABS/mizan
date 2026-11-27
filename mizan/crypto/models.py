@@ -79,3 +79,11 @@ class BinanceSymbolReport(MizanBaseModel):
     status: str | None = None
     first_date: date | None = None
     last_date: date | None = None
+    gaps: tuple[date, ...] = ()
+    """Calendar days strictly INTERIOR to ``[first_date, last_date]`` with no ingested bar
+    (Part B, red-team R3). Never includes a day before ``first_date`` or after ``last_date`` —
+    those are outside this symbol's empirically-observed listed range, not gaps."""
+    has_rest_bars: bool = False
+    """True iff any ingested bar for this ticker carries ``source="binance_data_api_klines"``
+    (the recent REST tail from ``data-api.binance.vision``, whose licence basis register #5
+    records as unverified — Part B, red-team R6)."""
