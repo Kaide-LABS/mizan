@@ -40,3 +40,19 @@ Choices made on this project and why. One fact per line. Written by OSA from eac
 - Out of scope: The slow layer: MiroFish, Agent-Reach, event data, Inkling 2 _(run 7bc63a0c, 2026-11-26)_
 - Out of scope: HFT or intraday execution code _(run 7bc63a0c, 2026-11-26)_
 - Out of scope: Using TimesFM 3.0 weights (non-commercial licence) _(run 7bc63a0c, 2026-11-26)_
+- Accepted risky assumption: USDT is chosen as the quote asset for symbol mapping (deepest Binance liquidity), surfaced as a fiqh-register parameter, with USD pairs used only where they exist; this is the default unless the quote-asset decision is set otherwise. _(run 8febae05, 2026-11-27)_
+- Accepted risky assumption: The conservative default taker fee is set to a Binance-documented spot taker rate (research will fix the exact figure); the specific value chosen is a risky assumption per the prompt. _(run 8febae05, 2026-11-27)_
+- Accepted risky assumption: 'Fail loudly' for unavailable/missing data means raising an explicit error or emitting a clearly flagged report entry, consistent with existing Mizan error-handling conventions, rather than logging a warning and continuing. _(run 8febae05, 2026-11-27)_
+- Spec decision: Quote asset is USDT for all 14 tokens (`BTCUSDT`, …); symbols are mapped `{TICKER}USDT`. USD/other quotes are not attempted (they don't exist on the global spot host this build is restricted to). Surfaced as a fiqh-register parameter (register #5) per the PRD's... _(run 8febae05, 2026-11-27)_
+- Spec decision: Default per-side taker fee becomes `0.001` (0.10%, Binance Regular/VIP-0 spot taker, no BNB discount). Slippage default stays `0.0005`. Both keep `Field(gt=0.0)` (structurally non-zero) and remain overridable via `BacktestCostParams` and the existing CLI flags. _(run 8febae05, 2026-11-27)_
+- Spec decision: Timestamp unit is detected per row by magnitude, never by a hard-coded cutover date: `open_time >= 10**14` ⇒ microseconds, else milliseconds; values `< 10**11` raise `MalformedCandleRowError` (neither silently dropped nor invented). All rows normalise to a... _(run 8febae05, 2026-11-27)_
+- Spec decision: The REST path (`data-api.binance.vision/api/v3/klines`) never sends an `X-MBX-TIME-UNIT` header, so it stays millisecond-denominated and consistent with the normalised archive path. _(run 8febae05, 2026-11-27)_
+- Spec decision: Sourcing is layered for an available symbol: monthly bulk zips for fully-completed months, daily bulk zips for completed days of the current/just-completed month, REST klines (`limit<=1000`, paginated by `startTime`/`endTime`) for recent days not yet published... _(run 8febae05, 2026-11-27)_
+- Spec decision: A `.CHECKSUM` sidecar is fetched and SHA-256-verified for every bulk zip; a mismatch **or a missing (404) sidecar** is a loud failure (`BinanceChecksumError`) — fail closed, never ingest unverified bytes. _(run 8febae05, 2026-11-27)_
+- Spec decision: Bar interval stays `1d`; `granularity="1d"` throughout. No new interval is introduced. _(run 8febae05, 2026-11-27)_
+- Spec decision: Symbol existence is resolved from `GET /api/v3/exchangeInfo?symbol=…`: a `-1121`/absent/non-SPOT symbol is a loud `BinanceSymbolNotFoundError` with no substitution. `exchangeInfo` gives present-day status only; the available date range is derived empirically... _(run 8febae05, 2026-11-27)_
+- Out of scope: Any trading, order placement, authenticated endpoints, API keys, or accounts. _(run 8febae05, 2026-11-27)_
+- Out of scope: Live orders, real-money trading, or any use of real money. _(run 8febae05, 2026-11-27)_
+- Out of scope: Changing any locked invariant (spot only, no leverage, no interest, no derivatives, no fake orders). _(run 8febae05, 2026-11-27)_
+- Out of scope: Building the slow layer or anything intraday/HFT. _(run 8febae05, 2026-11-27)_
+- Out of scope: Adding a gate-run CLI (separate follow-up). _(run 8febae05, 2026-11-27)_

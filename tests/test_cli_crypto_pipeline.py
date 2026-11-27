@@ -15,7 +15,7 @@ import duckdb
 import pytest
 
 import mizan.cli.crypto as crypto_cli
-from mizan.crypto.models import CandleBar
+from mizan.crypto.models import BinanceSymbolReport, CandleBar
 from mizan.crypto.universe import CRYPTO_UNIVERSE
 from mizan.data.db import ensure_schema, upsert_candles
 
@@ -50,7 +50,17 @@ def test_crypto_pipeline_handler_writes_report(
     monkeypatch.setattr(
         crypto_cli,
         "ingest_universe_candles",
-        lambda **kwargs: dict.fromkeys(CRYPTO_UNIVERSE, "coinbase"),
+        lambda **kwargs: {
+            ticker: BinanceSymbolReport(
+                ticker=ticker,
+                binance_symbol=f"{ticker}USDT",
+                exists=True,
+                status="TRADING",
+                first_date=_START,
+                last_date=_END,
+            )
+            for ticker in CRYPTO_UNIVERSE
+        },
     )
 
     output_path = tmp_path / "report.html"

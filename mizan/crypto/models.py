@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import math
-from datetime import UTC, datetime
+from collections.abc import Sequence
+from datetime import UTC, date, datetime
 from typing import cast
 
 from pydantic import Field, field_validator
@@ -44,15 +45,37 @@ def _finite(value: object) -> float:
     return result
 
 
-def _parse_coinbase_row(row: list[float]) -> tuple[datetime, float, float, float, float, float]:
-    if len(row) != 6:
-        raise MalformedCandleRowError("Coinbase candle row must contain six values")
-    timestamp, low, high, opening, close, volume = (_finite(item) for item in row)
-    return datetime.fromtimestamp(timestamp, tz=UTC), opening, high, low, close, volume
+def _normalise_binance_timestamp(raw: int) -> datetime:
+    """Detect the open_time unit by magnitude (Binance's ms->us cutover has no fixed date).
+
+    ``raw >= 10**14`` is microseconds, ``10**11 <= raw < 10**14`` is milliseconds, anything
+    smaller is neither and is rejected rather than silently misinterpreted.
+    """
+    if raw >= 10**14:
+        seconds = raw / 1_000_000
+    elif raw >= 10**11:
+        seconds = raw / 1_000
+    else:
+        raise MalformedCandleRowError(f"open_time {raw} is too small to be ms or us since epoch")
+    return datetime.fromtimestamp(seconds, tz=UTC)
 
 
-def _parse_kraken_row(row: list[object]) -> tuple[datetime, float, float, float, float, float]:
-    if len(row) != 8:
-        raise MalformedCandleRowError("Kraken OHLC row must contain eight values")
-    timestamp, opening, high, low, close, _vwap, volume, _count = (_finite(item) for item in row)
-    return datetime.fromtimestamp(timestamp, tz=UTC), opening, high, low, close, volume
+def _parse_binance_kline_row(
+    row: Sequence[object],
+) -> tuple[datetime, float, float, float, float, float]:
+    """Parse one headerless 12-column Binance kline row (bulk CSV or REST JSON array)."""
+    if len(row) != 12:
+        raise MalformedCandleRowError("Binance kline row must contain twelve values")
+    raw_open_time = int(cast(float, row[0]))
+    ts = _normalise_binance_timestamp(raw_open_time)
+    opening, high, low, close, volume = (_finite(row[i]) for i in (1, 2, 3, 4, 5))
+    return ts, opening, high, low, close, volume
+
+
+class BinanceSymbolReport(MizanBaseModel):
+    ticker: str
+    binance_symbol: str
+    exists: bool
+    status: str | None = None
+    first_date: date | None = None
+    last_date: date | None = None

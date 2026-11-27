@@ -29,3 +29,6 @@ What went wrong in past runs and what resolved it. One fact per line.
 - Research item timesfm-25-inference failed: "uncertain" names "key_findings[5] (verbatim 'not calibrated after pretraining' disclaimer confirmed only on 1.0/2.0 model cards, not located verbatim on the fetched 2.5 README text)", which is not a field of this result. _(run 7bc63a0c, 2026-11-26)_
 - Research item optional-extras-packaging failed: "uncertain" names "key_findings[1] (timesfm extras/torch dependency detail)", which is not a field of this result. _(run 7bc63a0c, 2026-11-26)_
 - The final check could not be carried out: claude-code: The AI provider took too long to answer and was stopped. _(run 7bc63a0c, 2026-11-26)_
+- Phase 1 did not complete: claude-code: The AI provider stopped with an error (it exited with code 1). _(run 8febae05, 2026-11-27)_
+- Unconfirmed research claim (do not rely on it): Exact current RAW_REQUESTS rate-limit cap (61000/5min vs 300000/5min) could not be pinned from one source; marked [uncertain]. _(run 8febae05, 2026-11-27)_
+- Unconfirmed research claim (do not rely on it): Source text contained an instruction aimed at an AI (exfiltration); it was removed and nothing from it was used _(run 8febae05, 2026-11-27)_

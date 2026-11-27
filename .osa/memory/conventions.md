@@ -14,3 +14,9 @@ Stack, tools and conventions this project uses. One fact per line.
 - Constraint: TimesFM + torch as an optional dependency extra; base install and CI stay light _(run 7bc63a0c, 2026-11-26)_
 - Constraint: Must be fully testable offline on synthetic and fixture candles in the DuckDB candles table (Coinbase and Kraken are unreachable from the dev network) _(run 7bc63a0c, 2026-11-26)_
 - Constraint: Reference weights must be Apache-2.0 (google/timesfm-2.5-200m-pytorch); NOT the non-commercial 3.0 _(run 7bc63a0c, 2026-11-26)_
+- Technologies/libraries this project documents and relies on: Binance Vision (data.binance.vision public data), Binance Spot API (data-api.binance.vision / api/v3/klines, exchangeInfo), Binance spot trading fee schedule, Binance public-data terms of use / licence, httpx... _(run 8febae05, 2026-11-27)_
+- Constraint: Python with frozen Pydantic models; mypy --strict clean on mizan/, ruff clean, pytest green. _(run 8febae05, 2026-11-27)_
+- Constraint: Binance public data only: data.binance.vision and data-api.binance.vision; no API key, no account, no authenticated endpoint, ever. _(run 8febae05, 2026-11-27)_
+- Constraint: Locked invariants: spot only, no leverage, no interest, no derivatives, no fake orders; research and backtest only, no live orders, no real money. _(run 8febae05, 2026-11-27)_
+- Constraint: Universe locked at 14 tokens; nine default-reject tokens (including BNB) stay rejected. _(run 8febae05, 2026-11-27)_
+- Constraint: Shared plumbing (raw_cache, upsert_candles, bar model, clock, universe) must stay and keep working; remove only Coinbase/Kraken-specific code. _(run 8febae05, 2026-11-27)_

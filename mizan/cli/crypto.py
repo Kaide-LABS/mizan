@@ -44,7 +44,10 @@ def add_subparser(subparsers: argparse._SubParsersAction[argparse.ArgumentParser
     a caller."""
     parser = subparsers.add_parser(
         "crypto-pipeline",
-        help="Fetch, screen, backtest and report the locked 14-token crypto universe, end to end.",
+        help=(
+            "Fetch (from Binance public data), screen, backtest and report the locked "
+            "14-token crypto universe, end to end."
+        ),
     )
     parser.add_argument(
         "--start-date", required=True, type=_parse_iso_date, help="Start date, YYYY-MM-DD."
@@ -71,8 +74,8 @@ def add_subparser(subparsers: argparse._SubParsersAction[argparse.ArgumentParser
         "--granularity", required=False, default="1d", help="Candle granularity."
     )
     parser.add_argument(
-        "--taker-fee-rate", required=False, type=float, default=0.006,
-        help="Per-side taker fee rate.",
+        "--taker-fee-rate", required=False, type=float, default=0.001,
+        help="Per-side taker fee rate (Binance spot taker default).",
     )
     parser.add_argument(
         "--slippage-rate", required=False, type=float, default=0.0005, help="Slippage rate."
@@ -91,7 +94,7 @@ def run(args: argparse.Namespace) -> int:
     )
 
     with httpx.Client() as client, db.connect(args.db_path, read_only=False) as con:
-        sources = ingest_universe_candles(
+        reports = ingest_universe_candles(
             granularity=args.granularity,
             start=datetime.combine(args.start_date, time.min, tzinfo=UTC),
             end=datetime.combine(args.end_date, time.min, tzinfo=UTC),
@@ -99,8 +102,11 @@ def run(args: argparse.Namespace) -> int:
             con=con,
             client=client,
         )
-        for ticker, source in sorted(sources.items()):
-            print(f"{ticker}: fetched via {source}")
+        for ticker, report in sorted(reports.items()):
+            print(
+                f"{ticker}: exists via binance {report.binance_symbol} "
+                f"[{report.first_date}..{report.last_date}]"
+            )
 
         verdicts = screen_universe()
         token_verdicts = tuple(
