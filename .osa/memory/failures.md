@@ -32,3 +32,4 @@ What went wrong in past runs and what resolved it. One fact per line.
 - Phase 1 did not complete: claude-code: The AI provider stopped with an error (it exited with code 1). _(run 8febae05, 2026-11-27)_
 - Unconfirmed research claim (do not rely on it): Exact current RAW_REQUESTS rate-limit cap (61000/5min vs 300000/5min) could not be pinned from one source; marked [uncertain]. _(run 8febae05, 2026-11-27)_
 - Unconfirmed research claim (do not rely on it): Source text contained an instruction aimed at an AI (exfiltration); it was removed and nothing from it was used _(run 8febae05, 2026-11-27)_
+- Phase 1 needed 1 retry(ies) after a continuity failure, then passed _(run 8febae05, 2026-11-27)_
