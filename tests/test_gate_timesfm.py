@@ -16,7 +16,7 @@ from mizan.crypto.gate.timesfm_forecaster import (
     TimesFMPinnedModelError,
 )
 
-_CEILING = 1024
+_CEILING = 512
 
 
 class _FakeForecastConfig:
@@ -33,6 +33,11 @@ class _FakeModel:
         self.forecast_input_lengths: list[int] = []
 
     def compile(self, cfg: _FakeForecastConfig) -> None:
+        # Mirrors the pinned checkpoint: the horizon is rounded up to a multiple of 128, and
+        # context plus horizon must fit the 16384 context limit.
+        rounded_horizon = -(-cfg.max_horizon // 128) * 128
+        if cfg.max_context + rounded_horizon > 16384:
+            raise ValueError("Context + horizon must be less than the context limit.")
         self.compiles.append(cfg)
 
     def forecast(
@@ -206,3 +211,16 @@ def test_at_or_under_ceiling_context_is_unchanged_and_not_logged(
 
     assert caplog.records == []
     assert fake_model.forecast_input_lengths[-1] == length
+
+
+def test_a_ceiling_the_checkpoint_cannot_compile_is_caught_offline(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fake_model = _FakeModel()
+    monkeypatch.setitem(sys.modules, "timesfm", _make_fake_timesfm_module(fake_model))
+    monkeypatch.setattr(
+        "mizan.crypto.gate.timesfm_forecaster._MAX_CONTEXT_CEILING", 16384
+    )
+
+    with pytest.raises(ValueError, match="context limit"):
+        TimesFM25Forecaster().forecast(context=(100.0, 101.0), horizon=1)

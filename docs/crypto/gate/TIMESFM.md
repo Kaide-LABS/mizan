@@ -51,22 +51,25 @@ affect `forecast()`'s output.
 
 ## Context ceiling and truncation
 
-`forecast()` compiles the model once per horizon at a fixed `max_context=1024` (`_MAX_CONTEXT_CEILING`
-in `timesfm_forecaster.py`), never at `len(context)` — this is what makes a forecast's result
-independent of call order: every call after the first compile sees the same fixed-shape compiled
-graph. 1024 is a deliberate, runtime-motivated ceiling, not the checkpoint's documented maximum
-(16384): compiling at 16384 fails outright on the pinned checkpoint, because the horizon is rounded
-up to 128 internally and `16384 + 128 > 16384` raises `ValueError` on every real run. Measured
-two-call timings on the pinned checkpoint were 0.67s at 512, 0.81s at 1024, 1.42s at 2048, 2.23s at
-4096; a 365-bar forecast differed by about 0.00002 percent across ceilings 365-4096 (practically
-unchanged, not bit-for-bit identical). 1024 daily bars is roughly 2.8 years of history, comfortably
-above every walk-forward context this gate currently uses.
+`forecast()` compiles the model once per horizon at a fixed `max_context=512` (`_MAX_CONTEXT_CEILING`
+in `timesfm_forecaster.py`), never at `len(context)`. This is what makes a forecast independent of
+call order: every call after the first compile uses the same fixed-shape compiled graph.
 
-A context longer than 1024 is never silently truncated: `forecast()` logs an explicit
-`logging.WARNING` naming the given length, the ceiling, and that only the most recent 1024 points
-are used, then truncates to `context[-1024:]`. Contexts at or under 1024 are passed through
-unchanged and never logged. A smaller or larger runtime-motivated ceiling than 1024 remains a
-permitted future change, but is not adopted without its own benchmark evidence.
+512 is a deliberate, runtime-motivated ceiling, not the checkpoint's documented maximum (16384).
+Compiling at 16384 fails on the pinned checkpoint, because the horizon is rounded up to 128
+internally and `16384 + 128 > 16384` raises `ValueError`.
+
+Timings on one idle laptop CPU, 20 forecasts per setting: about 0.9s per forecast at 512 and about
+1.6-2.0s at 1024. In an earlier two-forecast probe, one 365-bar forecast differed by about 0.00002
+percent across ceilings 365-4096 (practically unchanged, not bit-for-bit identical). That probe's
+timings were too small a sample and are not used here. 512 daily bars is about 1.4 years of history,
+above the 365 bars of the one-year runs recorded below.
+
+A context longer than 512 is never silently truncated: `forecast()` logs an explicit
+`logging.WARNING` naming the given length, the ceiling, and that only the most recent 512 points
+are used, then truncates to `context[-512:]`. Contexts at or under 512 are passed through
+unchanged and never logged. A multi-year window will hit this limit; raising it is a permitted
+future change that costs runtime.
 
 ## `run_gate`'s composition order
 
@@ -124,6 +127,22 @@ real market data -- the fixture is synthetic, not a claim about live Binance can
 This is a single recorded data point, not a timeout budget. A future CI job that wants to run
 this unattended should size its timeout from the ~122s/~925 MB figures above, not from a
 spec-invented number.
+
+## Real-data run, 2026-11-28 (before the context fix)
+
+A manual gate run on real Binance daily candles for 2024: TimesFM 2.5 zero-shot, one-day horizon,
+all 14 universe tokens, against the naive last-value baseline.
+
+- **outcome: `fail`** (`DM_NOT_SIGNIFICANT_VS_NAIVE`, combined p = 1.0;
+  `CALIBRATION_REJECTS_UNIFORMITY`, p about 1.1e-26)
+- 4648 out-of-sample forecasts; mean absolute error as a share of price 3.29% for TimesFM and
+  3.16% for the naive baseline; TimesFM was closer on 44.3% of them
+- wall-clock about 44 minutes on a laptop CPU
+
+It used a workaround for the context-order defect: the model was compiled once at `max_context=512`
+by a 512-point dummy warm-up before the gate, so every real context (at most 365 bars) was seen in
+full. The full 14-token run has not been repeated with the fixed forecaster. One year of one-day
+forecasts says nothing about other horizons, other periods or profitability.
 
 ## Open / unverified items
 

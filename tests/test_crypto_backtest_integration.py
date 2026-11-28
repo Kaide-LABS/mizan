@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, date, datetime
+from typing import cast
 
 import duckdb
 import pytest
@@ -62,8 +63,10 @@ def test_baseline_run_is_labelled_and_rebalances_on_schedule() -> None:
     payload = envelope.payload
     assert payload["strategy_label"] == "baseline"
     expected_rebalances = generate_crypto_rebalance_dates(_START, _END, interval_days=30)
-    assert len(payload["rebalance_dates"]) == len(expected_rebalances) == 3
-    assert len(payload["daily_snapshots"]) == 65
+    rebalance_dates = cast(list[object], payload["rebalance_dates"])
+    daily_snapshots = cast(list[object], payload["daily_snapshots"])
+    assert len(rebalance_dates) == len(expected_rebalances) == 3
+    assert len(daily_snapshots) == 65
 
 
 def test_baseline_run_ends_up_equal_weighted_across_the_three_tickers() -> None:
@@ -71,10 +74,12 @@ def test_baseline_run_ends_up_equal_weighted_across_the_three_tickers() -> None:
     envelope = run_crypto_backtest(
         con=con, start_date=_START, end_date=_END, initial_cash=1000.0, interval_days=30,
     )
-    final = envelope.payload["daily_snapshots"][-1]
-    total_value = final["portfolio_value"]
+    daily_snapshots = cast(list[dict[str, object]], envelope.payload["daily_snapshots"])
+    final = daily_snapshots[-1]
+    total_value = cast(float, final["portfolio_value"])
+    holdings = cast(dict[str, float], final["holdings"])
     for ticker in _TICKERS:
-        quantity = final["holdings"][ticker]
+        quantity = holdings[ticker]
         share = (quantity * _PRICES[ticker]) / total_value
         assert share == pytest.approx(1.0 / 3.0, abs=0.02)
 
@@ -104,8 +109,12 @@ def test_costs_make_the_baseline_run_strictly_worse_than_a_frictionless_equivale
         interval_days=30,
     )
 
-    final_with_costs = with_costs.payload["daily_snapshots"][-1]["portfolio_value"]
-    final_frictionless = frictionless.payload["daily_snapshots"][-1]["portfolio_value"]
+    with_costs_snapshots = cast(list[dict[str, object]], with_costs.payload["daily_snapshots"])
+    frictionless_snapshots = cast(
+        list[dict[str, object]], frictionless.payload["daily_snapshots"]
+    )
+    final_with_costs = cast(float, with_costs_snapshots[-1]["portfolio_value"])
+    final_frictionless = cast(float, frictionless_snapshots[-1]["portfolio_value"])
     assert final_with_costs < final_frictionless
 
 

@@ -1,9 +1,11 @@
+from typing import cast
+
 import pytest
 
 from mizan.config.boot_check import check_all
 from mizan.core.caveats import Caveat
 from mizan.core.verdict import Verdict
-from mizan.crypto.fiqh_register import CRYPTO_FIQH_PARAMS
+from mizan.crypto.fiqh_register import CRYPTO_FIQH_PARAMS, CryptoFiqhParams
 from mizan.crypto.screening import (
     DEFAULT_REJECT_LIST,
     CryptoBusinessActivityCategory,
@@ -14,8 +16,10 @@ from mizan.crypto.screening import (
 from mizan.crypto.universe import CRYPTO_UNIVERSE
 
 
-def _verdict(ticker: str, **kwargs: object) -> dict[str, object]:
-    return screen_token(ticker, **kwargs).payload
+def _verdict(
+    ticker: str, *, fiqh_params: CryptoFiqhParams = CRYPTO_FIQH_PARAMS
+) -> dict[str, object]:
+    return screen_token(ticker, fiqh_params=fiqh_params).payload
 
 
 def test_screen_token_happy_path_and_caveat() -> None:
@@ -55,7 +59,10 @@ def test_screen_universe_covers_all_named_tokens_with_distinct_reasons() -> None
     assert all(
         _verdict(ticker)["verdict"] == Verdict.NON_COMPLIANT for ticker in DEFAULT_REJECT_LIST
     )
-    reasons = [results[ticker].payload["reason"]["detail"] for ticker in CRYPTO_UNIVERSE]
+    reasons = [
+        cast(dict[str, object], results[ticker].payload["reason"])["detail"]
+        for ticker in CRYPTO_UNIVERSE
+    ]
     assert len(set(reasons)) == len(CRYPTO_UNIVERSE)
 
 

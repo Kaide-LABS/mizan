@@ -64,14 +64,12 @@ def run(args: argparse.Namespace) -> int:
     symbols = requested
 
     def _is_installed(name: str) -> bool:
-        if name in sys.modules:
-            return True
         try:
             return importlib.util.find_spec(name) is not None
         except ValueError:
-            # A test-injected fake module without a real `__spec__` raises here; its presence in
-            # `sys.modules` (checked above) is what matters, not a spec lookup.
-            return False
+            # A test-injected fake module without a real `__spec__` raises here instead of
+            # returning None; its presence in `sys.modules` is what matters in that case.
+            return name in sys.modules
 
     if not _is_installed("timesfm") or not _is_installed("torch"):
         print(

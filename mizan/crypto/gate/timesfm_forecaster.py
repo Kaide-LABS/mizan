@@ -22,15 +22,13 @@ logger = logging.getLogger(__name__)
 _PINNED_MODEL_ID = "google/timesfm-2.5-200m-pytorch"
 
 #: Fixed compile-time context ceiling. `google/timesfm-2.5-200m-pytorch`'s documented supported
-#: maximum context is 16384 (a multiple of the patch size 32), but compiling at that ceiling fails
-#: for every real run here: with the horizon rounded up to 128, 16384 + 128 > 16384 raises
-#: `ValueError` on the pinned checkpoint. 1024 is a deliberate, runtime-motivated ceiling instead:
-#: measured two-call timings were 0.67s at 512, 0.81s at 1024, 1.42s at 2048, 2.23s at 4096, and a
-#: 365-bar forecast differed by about 0.00002 percent across ceilings 365-4096 (not bit-for-bit
-#: identical, but practically unchanged) -- so 1024 (~2.8 years of daily bars) is chosen for
-#: runtime rather than correctness. Longer contexts are truncated to the most recent 1024 points,
-#: with an explicit logged warning (never silent) -- see docs/crypto/gate/TIMESFM.md.
-_MAX_CONTEXT_CEILING = 1024
+#: maximum context is 16384, but compiling at that ceiling fails: with the horizon rounded up to
+#: 128, 16384 + 128 > 16384 raises `ValueError` on the pinned checkpoint. 512 is a deliberate,
+#: runtime-motivated ceiling: on one idle laptop CPU, 20 forecasts took about 0.9s each at 512 and
+#: about 1.6-2.0s each at 1024. 512 daily bars is about 1.4 years. Longer contexts are truncated to
+#: the most recent 512 points with an explicit logged warning (never silent) -- see
+#: docs/crypto/gate/TIMESFM.md.
+_MAX_CONTEXT_CEILING = 512
 
 
 class TimesFMPinnedModelError(ValueError):

@@ -21,7 +21,11 @@ from mizan.crypto.report import (
     render_crypto_token_verdicts,
     resolve_crypto_report_caveats,
 )
-from mizan.crypto.screening import CryptoTokenVerdict, screen_universe
+from mizan.crypto.screening import (
+    CryptoBusinessActivityCategory,
+    CryptoTokenVerdict,
+    screen_universe,
+)
 from mizan.screening.verdict import ReasonTraceEntry, ScreenName
 
 
@@ -60,7 +64,7 @@ def test_render_crypto_token_verdicts_escapes_html() -> None:
     verdict = CryptoTokenVerdict(
         ticker="TEST",
         verdict=Verdict.PURE,
-        category="none",
+        category=CryptoBusinessActivityCategory.NONE,
         reason=ReasonTraceEntry(
             screen=ScreenName.BUSINESS_ACTIVITY,
             passed=True,

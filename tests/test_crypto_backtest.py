@@ -5,6 +5,7 @@ from __future__ import annotations
 import inspect
 from datetime import date
 from itertools import pairwise
+from typing import cast
 
 import pydantic
 import pytest
@@ -166,9 +167,12 @@ def test_a_non_compliant_universe_ticker_is_never_purchasable(
         interval_days=30,
     )
     payload = envelope.payload
-    assert "LTC" in payload["excluded_tickers"]
-    for snapshot in payload["daily_snapshots"]:
-        assert "LTC" not in snapshot["holdings"]
+    excluded_tickers = cast(tuple[str, ...], payload["excluded_tickers"])
+    daily_snapshots = cast(list[dict[str, object]], payload["daily_snapshots"])
+    assert "LTC" in excluded_tickers
+    for snapshot in daily_snapshots:
+        holdings = cast(dict[str, float], snapshot["holdings"])
+        assert "LTC" not in holdings
 
 
 def test_compliant_universe_is_read_fresh_not_cached(monkeypatch: pytest.MonkeyPatch) -> None:
