@@ -1,14 +1,14 @@
 {
   "roles": {
-    "planner": { "provider": "claude", "model": "opus" },
+    "planner": { "provider": "opencode", "model": "anthropic/claude-opus-5-5" },
     "researcher": { "provider": "claude", "model": "sonnet" },
-    "crossChecker": { "provider": "claude", "model": "opus" },
+    "crossChecker": { "provider": "opencode", "model": "anthropic/claude-opus-5-5" },
     "builder": { "provider": "claude", "model": "sonnet" },
     "reviewer": { "provider": "claude", "model": "sonnet" },
     "lateralArchitecture": { "provider": "codex" },
-    "implication": { "provider": "claude", "model": "opus" },
-    "redTeam": { "provider": "claude", "model": "opus" },
-    "application": { "provider": "claude", "model": "opus" }
+    "implication": { "provider": "opencode", "model": "anthropic/claude-opus-5-5" },
+    "redTeam": { "provider": "opencode", "model": "anthropic/claude-opus-5-5" },
+    "application": { "provider": "opencode", "model": "anthropic/claude-opus-5-5" }
   },
   "agents": {
     "redTeamPrompt": {
