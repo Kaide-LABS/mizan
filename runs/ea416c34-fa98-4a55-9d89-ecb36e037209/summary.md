@@ -8,38 +8,36 @@
 - You'll know it works when the forecast no longer changes with call order, the gate command produces result files, and mypy, ruff and the full offline test suite all pass.
 
 ## It did not finish
-One AI tool's hand-over note to the next could not be read, so the build was stopped rather than carry on from a possibly wrong state.
+An AI tool took too long on a step and was stopped.
 
 ## Stage by stage
 
 ### Stage 1 (did not complete)
 #### What was built
 
-Nothing yet. This first stage did not finish, so none of the four planned fixes are in place.
+The first half of this stage's work is now in place. The forecasting tool has been fixed so its results no longer depend on the order in which it is run. A new one-step command exists that runs the quality check on saved market data and writes out a reproducible pass/fail verdict. The data-downloading fix is in too: finished months now pull from the trusted monthly archive, and local data files are no longer wrongly bundled into the project. The documentation was corrected to honestly reflect a real-data run.
 
 #### What was decided
 
-Because the stage stalled, no real choices were made for you. The only call was a built-in one: when the work stopped unexpectedly, it was automatically tried a second time to see if it would get further on its own.
+The quality check's data-size limit was set to the smaller, correct value because that matches how the tool actually behaves. Hundreds of local data files that had been queued to be saved into the project were pulled back out, because the plan explicitly forbids storing them there.
 
 #### What is uncertain
 
-This stage did not complete — that is the main thing to know. The work was attempted twice and stopped both times without finishing or leaving the record it was supposed to. The likely cause is that the setup it needs to run wasn't fully in place, so it got stuck waiting on something that never came back. It will need to be set up properly and run again before any of the fixes can be built.
-
-One more thing to flag: while it ran, the logs picked up some text that looked like it could be a password or key. Nothing was hidden or cleaned up, so those logs are worth a careful look before sharing them with anyone.
+This stage did not finish. One planned safeguard — a clear error message when a required component is missing — is still not built, and a test for it is currently failing as expected. The final full check of all the work was stopped partway because it ran too long, so the whole thing has not yet been confirmed working end to end.
 
 ## Choices made for you
 - (you confirmed this risky one) The fixed context ceiling is set to the checkpoint's documented supported maximum context length; if that value cannot be determined offline, a documented default ceiling consistent with TimesFM 2.5's published maximum is used and recorded explicitly.
 - (you confirmed this risky one) Research will be taken to confirm that fixed-ceiling compilation yields forecasts identical to exact-length compilation; the fixed-ceiling approach is adopted as the default unless that research shows a forecast difference or materially higher runtime.
 - (you confirmed this risky one) Progress output is per-token/per-step text printed to the console (e.g. stdout or a logger), not a graphical progress bar dependency.
 - (you confirmed this risky one) gate-run uses run_gate's existing default configuration (regimes, horizon, baseline) and the already-locked 14-token universe definition in the codebase, only overriding the symbol subset when the user specifies one.
-- The forecasting tool can handle far more history than your daily data will ever contain, so none of your data gets cut off in normal use.
-- You get two result files from each run: one for the computer to read and one written plainly for you, saved into a folder you choose.
-- Each run records exactly when it ran, what time span and markets it covered, and which version of the software produced it, so results are traceable.
-- By default it checks all 14 crypto markets, but you can pick a smaller set; naming a market it doesn't recognize stops the run with a clear error.
-- If a required forecasting component isn't installed, or data is missing or too short, the run stops immediately with a clear message rather than giving half-answers.
-- It shows progress as it works through each market; a market "failing" the quality check still counts as a successful run — only real breakdowns are treated as errors.
-- Fixed a flaw that was dropping the final month of market data when its last day landed exactly on the cutoff date.
-- Documentation was corrected to state honestly that the system has now run on real data, and raw data folders are kept out of shared storage.
+- The forecasting tool can look back at a very long stretch of history, far more than it will ever actually need, so your data is never cut short in normal use.
+- If there ever were too much history, it trims to the most recent stretch and clearly flags that it did so, rather than quietly dropping data.
+- A new single command runs the quality check and saves two results: one for the computer and a plain-readable summary, stamped with the date and exact version used.
+- By default it checks all 14 cryptocurrencies, but you can pick a subset; any name it doesn't recognize stops it with a clear error.
+- It only reads your stored price data, never changes it.
+- If the forecasting tool isn't installed, or price history is missing or too short, it stops immediately with a clear message instead of producing a misleading result.
+- Fixed a date bug that was dropping the final month of price data when that month ended exactly on the cutoff date.
+- Documentation was corrected to state honestly that the system has now been run on real data, and raw data files are set to stay off the shared record.
 
 ## How it was checked
 - Research: 59 official documentation source(s), 8 academic paper(s) and 3 existing project(s) were consulted.
@@ -48,16 +46,14 @@ One more thing to flag: while it ran, the logs picked up some text that looked l
 
 ## What to look at
 - claude-code (opus) reviewed work written by claude-code (sonnet): the same model family but a different capability class.
-- 2 research claim(s) were not confirmed by the independent check.
-- The independent architecture review (codex-cli) could not be completed (codex-cli: The AI provider is limiting requests right now (a usage limit, or it is busy). Wait a while, then run again.); claude-code's plan was not challenged.
-- An earlier build had left "BUILD_COMPLETE.md" in the repository; it was moved to "docs/previous-builds/BUILD_COMPLETE.before-run-ea416c34.md" (and committed) so this build could start.
-- phase 1: chat log: credential-shaped content detected in phase 1 turn 0 (executor/claude-code, response entry). The log was written verbatim -- nothing was redacted, masked, or altered.
+- This run was carried on from its saved spec: intake, research and spec were not repeated.
+- The build was carried on from phase 1: phases 1 to 0 were already finished and kept. 5 commit(s) from the interrupted attempt were folded back into the working tree so the reviewer still sees that work.
 
 ## For engineers (technical detail)
 
 _Everything above is written for non-engineers; this is the raw detail behind it._
 
-- `Phase 1's own runDispatch() call did not complete successfully: The executor turn (claude-code) ended without writing its hand-over record at c:\Users\hp\HMS/.osa/runs/f296dbc9-b0e0-4ab5-be3d-46cbdbd38adf/handoff/1/001-executor-claude-code.json. This usually means the agent stopped to wait on a command it had started in the background; a headless session ends when the agent's turn ends. Check that the project's dependencies are installed (for example node_modules) and run the phase again..`
+- `Phase 1's own runDispatch() call did not complete successfully: claude-code: The AI provider took too long to answer and was stopped..`
 - `decision: The fixed context ceiling is '16384', the documented supported maximum of 'google/timesfm-2.5-200m-pytorch' (a multiple of the patch size 32); it is the PRD's stated default ("ceiling should come from the model/checkpoint's supported maximum"). No daily-candle context in this project reaches it, so nothing is ever truncated in practice.`
 - `decision: A smaller runtime-motivated ceiling is permitted by the PRD but is NOT adopted: the offline builder cannot produce the benchmark evidence the PRD requires to justify deviating, so the documented maximum stands. The runtime trade-off is recorded as a code/doc comment only.`
 - `decision: Truncation surfacing is done in Mizan's own wrapper (never relying on TimesFM's silent truncation): when 'len(context) > ceiling', emit an explicit 'logging.WARNING' and truncate to the most recent 'ceiling' points inside 'forecast()'.`
@@ -77,4 +73,4 @@ _Everything above is written for non-engineers; this is the raw detail behind it
 - `decision: Docs corrected for AC 16: 'README.md', 'docs/crypto/VALIDATION_GATE.md', 'docs/crypto/gate/TIMESFM.md', and any 'BUILD_COMPLETE.md'/'COMPREHENSION.md' text claiming the pipeline/gate never ran on real data. Only the true 2026-11-28 facts are recorded; no other result figures are invented.`
 - `decision: '.gitignore' gains a 'data/' line (AC 15); 'git check-ignore data/' is a manual verification step, and an automated test asserts 'data/' is present in '.gitignore'.`
 - `decision: No dependency pins change (duckdb stays '1.5.5', pydantic '2.13.5', mypy '2.3.1', ruff '0.16.5', pytest '9.1.1', the 'timesfm' extra stays 'torch==2.15.0' + 'timesfm[torch]==2.0.2'). The research report's newer version numbers are informational only.`
-- `tokens (estimated): 597738 total -- file_exploration 11%, research_input 36%, handoffs 2%, spec_prd 36%, tool_output 0%, model_output 16%`
+- `tokens (estimated): 42843 total -- file_exploration 27%, research_input 0%, handoffs 25%, spec_prd 36%, tool_output 3%, model_output 9%`
