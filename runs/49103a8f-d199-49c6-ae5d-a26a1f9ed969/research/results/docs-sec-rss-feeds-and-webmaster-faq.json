@@ -1,0 +1,85 @@
+{
+  "summary": "SEC RSS feeds and the sec.gov Webmaster FAQ are unversioned, continuously-updated web resources (not an SDK or API with release numbers) that govern how Mizan's SEC fetcher must identify itself and throttle requests. The official webmaster FAQ states a current maximum automated-access rate of 10 requests per second, requires a declared User-Agent header (sample format 'Sample Company Name AdminContact@<domain>.com'), and explicitly bans undeclared bots/botnets, while separately saying 'We allow scripted access to sec.gov content' and offer no technical support for it — the source of the unresolved automated-access conflict the build must record. The actual RSS feed catalog (Press Releases, Speeches/Statements, Litigation Releases, Trading Suspensions, structured-disclosure XBRL feeds, EDGAR company/latest-filings feeds) is listed on the rss-feeds and structured-disclosure-rss-feeds pages, with the structured XBRL feeds refreshing every 10 minutes on weekdays 6am–10pm EST. These pages were fetched directly on 2026-11-29; the underlying rate-limit number traces to a 2021-07-27 SEC announcement and no newer rate-limit change was found in the 2024–2026 window searched.",
+  "key_findings": [
+    "Official webmaster FAQ (sec.gov/about/webmaster-frequently-asked-questions, fetched 2026-11-29) states: 'our current maximum access rate is 10 requests per second. This is carefully monitored to preserve equitable access for all users.'",
+    "Same FAQ instructs: 'Please declare your user agent in request headers,' with sample format 'User-Agent: Sample Company Name AdminContact@<sample company domain>.com'.",
+    "Same FAQ states: 'We allow scripted access to sec.gov content and have some resources for developers' but also 'We do not offer technical support to programmatically download filings' — this is the documented tension (SEC permits automation in principle but offers no support and can throttle/block it), which maps directly to the 'automated-access conflict' the PRD requires marking unresolved for the SEC register entry.",
+    "sec.gov/os/accessing-edgar-data (fetched 2026-11-29) repeats the 10 req/s limit and adds: 'The SEC does not allow botnets or automated tools to crawl the site. Any request that has been identified as part of a botnet or an automated tool outside of the acceptable policy will be managed to ensure fair access for all users.'",
+    "The 10 requests/second figure originates from an SEC announcement dated 2021-07-27 ('new rate control limits', sec.gov/filergroup/announcements-old/new-rate-control-limits, fetched 2026-11-29), initially scoped to the EDGAR Portal and EDGAR Company Database 'with potential expansion to other EDGAR websites'; no subsequent change to this number was found in sources dated 2024–2026 [uncertain].",
+    "sec.gov/about/rss-feeds (fetched 2026-11-29) lists non-EDGAR feeds (Press Releases /news/pressreleases.rss, Speeches and Statements /news/speeches-statements.rss, Testimony /news/testimony.rss, Statements /news/statements.rss, Litigation Releases /enforcement-litigation/litigation-releases/rss, Administrative Proceedings /enforcement-litigation/administrative-proceedings/rss, Trading Suspensions /enforcement-litigation/trading-suspensions/rss, Interactive Data Filings /structureddata/rss-feeds) plus EDGAR company/latest-filings dynamic RSS search feeds.",
+    "sec.gov/data-research/structured-data/structured-disclosure-rss-feeds (fetched 2026-11-29) documents four XBRL RSS feed endpoints (usgaap.rss.xml, xbrl-rr.rss.xml, xbrl-inline.rss.xml, xbrlrss.all.xml) under sec.gov/Archives/edgar/, refreshed every 10 minutes Mon–Fri 6am–10pm EST, with an archive back to 2005.",
+    "sec.gov/about/developer-resources (fetched 2026-11-29) reiterates the 10 req/s guideline and directs feature requests to opendata@sec.gov; data.sec.gov hosts separate JSON/XBRL REST APIs distinct from the RSS feeds.",
+    "No page gives the webmaster FAQ or RSS documentation a software-style version number; these are policy/content pages, not a versioned product."
+  ],
+  "recommendations": [
+    "Record the SEC register entry's terms URL as https://www.sec.gov/about/webmaster-frequently-asked-questions (primary) with https://www.sec.gov/os/accessing-edgar-data as a secondary reference, and mark the open-questions field with the documented conflict: SEC says scripted access is allowed but offers no support and can throttle/block undeclared or excessive automated traffic — leave this unresolved as the PRD requires.",
+    "Set the declared User-Agent to the SEC's documented pattern (identifying string + contact info) per the webmaster FAQ sample, and ensure the acceptance-criteria rule 'no @ character, no personal name' is satisfied by using a project/organization identifier and non-personal contact method rather than the literal personal-email sample format shown by SEC.",
+    "Enforce a client-side ceiling of at most 10 requests/second for all SEC fetches (the PRD's own constraint matches the documented SEC limit); do not rely on SEC to signal back-off — self-throttle to avoid IP-level blocking described in the FAQ.",
+    "Only consume the specific RSS feed URLs needed (e.g., litigation releases, press releases, or structured-disclosure XBRL feeds as scoped by the build) rather than scraping EDGAR search/company pages generally, since the FAQ explicitly asks automated users to 'download only necessary data' and 'moderate request frequency.'",
+    "Do not treat the 10 req/s number as permanently fixed without re-checking the live FAQ page at collection time if the build ever gains network access, since the only dated confirmation found is from 2021 with no 2024–2026 superseding announcement located [uncertain]."
+  ],
+  "as_of": "Pages fetched and reviewed 2026-11-29; underlying 10 req/s rate-limit policy dated 2021-07-27 and found unchanged as of this review",
+  "sources": [
+    {
+      "title": "SEC.gov Webmaster Frequently Asked Questions",
+      "url": "https://www.sec.gov/about/webmaster-frequently-asked-questions",
+      "type": "official-docs",
+      "quote": "our current maximum access rate is 10 requests per second... Please declare your user agent in request headers."
+    },
+    {
+      "title": "SEC.gov RSS Feeds",
+      "url": "https://www.sec.gov/about/rss-feeds",
+      "type": "official-docs",
+      "quote": "The SEC offers RSS feeds for Press Releases, Speeches and Statements, Testimony, Litigation Releases, Administrative Proceedings, Trading Suspensions, and Interactive Data Filings."
+    },
+    {
+      "title": "SEC.gov Accessing EDGAR Data",
+      "url": "https://www.sec.gov/os/accessing-edgar-data",
+      "type": "official-docs",
+      "quote": "The SEC does not allow botnets or automated tools to crawl the site... managed to ensure fair access for all users."
+    },
+    {
+      "title": "SEC.gov Structured Disclosure RSS Feeds",
+      "url": "https://www.sec.gov/data-research/structured-data/structured-disclosure-rss-feeds",
+      "type": "official-docs",
+      "quote": "updated every ten minutes Monday through Friday, 6am – 10pm EST"
+    },
+    {
+      "title": "SEC.gov Developer Resources",
+      "url": "https://www.sec.gov/about/developer-resources",
+      "type": "official-docs",
+      "quote": "Current guidelines limit each user to a total of no more than 10 requests per second, regardless of the number of machines used to submit requests."
+    },
+    {
+      "title": "SEC.gov New Rate Control Limits (announcement)",
+      "url": "https://www.sec.gov/filergroup/announcements-old/new-rate-control-limits",
+      "type": "official-docs",
+      "quote": "no more than 10 requests per second regardless of the number of machines used to submit requests"
+    },
+    {
+      "title": "SEC.gov Data Research Resources",
+      "url": "https://www.sec.gov/data-research/sec-data-resources",
+      "type": "official-docs",
+      "quote": "stay current for updates to the SEC website and EDGAR filings"
+    }
+  ],
+  "current_version": "Not applicable — the SEC RSS feeds and webmaster FAQ are unversioned web policy/content pages, not a versioned software release; content reflects the live pages as fetched on 2026-11-29",
+  "api_surface": [
+    "HTTP GET over https:// to specific RSS endpoints under sec.gov (e.g., /news/pressreleases.rss, /enforcement-litigation/litigation-releases/rss, /Archives/edgar/xbrlrss.all.xml) depending on which feed the build scopes for the SEC source",
+    "Required request header: declared User-Agent string (organization identifier + non-personal contact), per webmaster FAQ guidance",
+    "Client-side rate limiting to at most 10 requests/second, matching documented SEC fair-access policy",
+    "Standard RSS/XML parsing of the fetched feed body using a safe (non-expanding) XML parser, since SEC's own documentation gives no API client, only raw RSS/XML content"
+  ],
+  "pitfalls": [
+    "SEC's own FAQ text is self-contradictory on automation: it says scripted access is allowed, yet also says it offers no technical support for programmatic filing downloads and will throttle/block 'Undeclared Automated Tool' or botnet-classified traffic — this is the documented basis for recording the SEC conflict as unresolved rather than resolving it one way.",
+    "The 10 req/s limit is dated to a 2021-07-27 announcement scoped initially to the EDGAR Portal/Company Database 'with potential expansion to other EDGAR websites'; no explicit 2024–2026 confirmation or superseding policy was found in the pages opened, so persistence of the exact figure through 2026 is [uncertain].",
+    "Missing or default-library User-Agent headers are documented to produce blocking/'Undeclared Automated Tool' treatment, so any fetch without a declared, non-default User-Agent risks silent 403-style failures.",
+    "The RSS feeds documentation gives no explicit per-feed update-frequency guarantee except for the structured-disclosure XBRL feeds (10-minute cadence, weekdays only); other feeds (press releases, litigation releases, etc.) have no stated refresh interval, so polling cadence assumptions for those feeds beyond the structured-disclosure ones are [uncertain].",
+    "sec.gov/data-research/sec-data-resources does not itself link to the webmaster FAQ or rate-limit policy, so a crawler following only the 'data resources' page would miss the automated-access rules entirely — the FAQ and accessing-edgar-data pages must be consulted separately."
+  ],
+  "uncertain": [
+    "key_findings",
+    "recommendations",
+    "pitfalls"
+  ]
+}

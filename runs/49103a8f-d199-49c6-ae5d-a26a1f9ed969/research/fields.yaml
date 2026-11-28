@@ -1,0 +1,244 @@
+# OSA research field schema -- every item result must cover these fields.
+common:
+  - name: "summary"
+    description: "2-5 sentences answering the item's question for THIS build."
+    type: "string"
+    required: true
+  - name: "key_findings"
+    description: "Concrete, verifiable findings (versions, signatures, limits, dates)."
+    type: "string[]"
+    required: true
+  - name: "recommendations"
+    description: "What the build should do, and what it should avoid."
+    type: "string[]"
+    required: true
+  - name: "as_of"
+    description: "The date or version the information is current as of."
+    type: "string"
+    required: true
+  - name: "sources"
+    description: "Every source relied on: title, url, type (official-docs|paper|repo|article|forum|other), and a short supporting quote."
+    type: "sources"
+    required: true
+byItem:
+  docs-gdelt-2-0-event-database:
+    - name: "current_version"
+      description: "The current stable version of the library/framework/API."
+      type: "string"
+      required: true
+    - name: "api_surface"
+      description: "The commands/functions/endpoints/config this build will actually use."
+      type: "string[]"
+      required: true
+    - name: "pitfalls"
+      description: "Breaking changes, deprecations and known gotchas in the research time range."
+      type: "string[]"
+      required: true
+  docs-federal-reserve-rss-feeds:
+    - name: "current_version"
+      description: "The current stable version of the library/framework/API."
+      type: "string"
+      required: true
+    - name: "api_surface"
+      description: "The commands/functions/endpoints/config this build will actually use."
+      type: "string[]"
+      required: true
+    - name: "pitfalls"
+      description: "Breaking changes, deprecations and known gotchas in the research time range."
+      type: "string[]"
+      required: true
+  docs-sec-rss-feeds-and-webmaster-faq:
+    - name: "current_version"
+      description: "The current stable version of the library/framework/API."
+      type: "string"
+      required: true
+    - name: "api_surface"
+      description: "The commands/functions/endpoints/config this build will actually use."
+      type: "string[]"
+      required: true
+    - name: "pitfalls"
+      description: "Breaking changes, deprecations and known gotchas in the research time range."
+      type: "string[]"
+      required: true
+  docs-ecb-rss-feeds:
+    - name: "current_version"
+      description: "The current stable version of the library/framework/API."
+      type: "string"
+      required: true
+    - name: "api_surface"
+      description: "The commands/functions/endpoints/config this build will actually use."
+      type: "string[]"
+      required: true
+    - name: "pitfalls"
+      description: "Breaking changes, deprecations and known gotchas in the research time range."
+      type: "string[]"
+      required: true
+  docs-eia-rss-feeds:
+    - name: "current_version"
+      description: "The current stable version of the library/framework/API."
+      type: "string"
+      required: true
+    - name: "api_surface"
+      description: "The commands/functions/endpoints/config this build will actually use."
+      type: "string[]"
+      required: true
+    - name: "pitfalls"
+      description: "Breaking changes, deprecations and known gotchas in the research time range."
+      type: "string[]"
+      required: true
+  docs-httpx:
+    - name: "current_version"
+      description: "The current stable version of the library/framework/API."
+      type: "string"
+      required: true
+    - name: "api_surface"
+      description: "The commands/functions/endpoints/config this build will actually use."
+      type: "string[]"
+      required: true
+    - name: "pitfalls"
+      description: "Breaking changes, deprecations and known gotchas in the research time range."
+      type: "string[]"
+      required: true
+  docs-duckdb-python-api:
+    - name: "current_version"
+      description: "The current stable version of the library/framework/API."
+      type: "string"
+      required: true
+    - name: "api_surface"
+      description: "The commands/functions/endpoints/config this build will actually use."
+      type: "string[]"
+      required: true
+    - name: "pitfalls"
+      description: "Breaking changes, deprecations and known gotchas in the research time range."
+      type: "string[]"
+      required: true
+  docs-python-xml-etree-elementtree-xml-parsers-expat:
+    - name: "current_version"
+      description: "The current stable version of the library/framework/API."
+      type: "string"
+      required: true
+    - name: "api_surface"
+      description: "The commands/functions/endpoints/config this build will actually use."
+      type: "string[]"
+      required: true
+    - name: "pitfalls"
+      description: "Breaking changes, deprecations and known gotchas in the research time range."
+      type: "string[]"
+      required: true
+  docs-defusedxml:
+    - name: "current_version"
+      description: "The current stable version of the library/framework/API."
+      type: "string"
+      required: true
+    - name: "api_surface"
+      description: "The commands/functions/endpoints/config this build will actually use."
+      type: "string[]"
+      required: true
+    - name: "pitfalls"
+      description: "Breaking changes, deprecations and known gotchas in the research time range."
+      type: "string[]"
+      required: true
+  docs-python-zipfile:
+    - name: "current_version"
+      description: "The current stable version of the library/framework/API."
+      type: "string"
+      required: true
+    - name: "api_surface"
+      description: "The commands/functions/endpoints/config this build will actually use."
+      type: "string[]"
+      required: true
+    - name: "pitfalls"
+      description: "Breaking changes, deprecations and known gotchas in the research time range."
+      type: "string[]"
+      required: true
+  docs-python-hashlib:
+    - name: "current_version"
+      description: "The current stable version of the library/framework/API."
+      type: "string"
+      required: true
+    - name: "api_surface"
+      description: "The commands/functions/endpoints/config this build will actually use."
+      type: "string[]"
+      required: true
+    - name: "pitfalls"
+      description: "Breaking changes, deprecations and known gotchas in the research time range."
+      type: "string[]"
+      required: true
+  docs-python-argparse:
+    - name: "current_version"
+      description: "The current stable version of the library/framework/API."
+      type: "string"
+      required: true
+    - name: "api_surface"
+      description: "The commands/functions/endpoints/config this build will actually use."
+      type: "string[]"
+      required: true
+    - name: "pitfalls"
+      description: "Breaking changes, deprecations and known gotchas in the research time range."
+      type: "string[]"
+      required: true
+  docs-pydantic-v2:
+    - name: "current_version"
+      description: "The current stable version of the library/framework/API."
+      type: "string"
+      required: true
+    - name: "api_surface"
+      description: "The commands/functions/endpoints/config this build will actually use."
+      type: "string[]"
+      required: true
+    - name: "pitfalls"
+      description: "Breaking changes, deprecations and known gotchas in the research time range."
+      type: "string[]"
+      required: true
+  docs-mypy:
+    - name: "current_version"
+      description: "The current stable version of the library/framework/API."
+      type: "string"
+      required: true
+    - name: "api_surface"
+      description: "The commands/functions/endpoints/config this build will actually use."
+      type: "string[]"
+      required: true
+    - name: "pitfalls"
+      description: "Breaking changes, deprecations and known gotchas in the research time range."
+      type: "string[]"
+      required: true
+  docs-ruff:
+    - name: "current_version"
+      description: "The current stable version of the library/framework/API."
+      type: "string"
+      required: true
+    - name: "api_surface"
+      description: "The commands/functions/endpoints/config this build will actually use."
+      type: "string[]"
+      required: true
+    - name: "pitfalls"
+      description: "Breaking changes, deprecations and known gotchas in the research time range."
+      type: "string[]"
+      required: true
+  docs-pytest:
+    - name: "current_version"
+      description: "The current stable version of the library/framework/API."
+      type: "string"
+      required: true
+    - name: "api_surface"
+      description: "The commands/functions/endpoints/config this build will actually use."
+      type: "string[]"
+      required: true
+    - name: "pitfalls"
+      description: "Breaking changes, deprecations and known gotchas in the research time range."
+      type: "string[]"
+      required: true
+  docs-windows-task-scheduler-schtasks:
+    - name: "current_version"
+      description: "The current stable version of the library/framework/API."
+      type: "string"
+      required: true
+    - name: "api_surface"
+      description: "The commands/functions/endpoints/config this build will actually use."
+      type: "string[]"
+      required: true
+    - name: "pitfalls"
+      description: "Breaking changes, deprecations and known gotchas in the research time range."
+      type: "string[]"
+      required: true

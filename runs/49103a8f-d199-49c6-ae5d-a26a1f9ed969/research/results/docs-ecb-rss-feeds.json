@@ -1,0 +1,65 @@
+{
+  "summary": "ECB RSS feeds have no versioned API or SDK — they are plain RSS 2.0 XML documents served directly from www.ecb.europa.eu, listed on the official index page https://www.ecb.europa.eu/home/html/rss.en.html. 'Installation' means simply fetching a feed URL (e.g. /rss/press.html or the equivalent /rss/press.xml, both returning identical RSS 2.0 content) with an HTTP client; this build's API surface is just httpx GET on those URLs followed by standard RSS 2.0 XML parsing (channel/item/title/link/guid/pubDate). The main pitfalls for this build are that feed URLs use a .html extension yet return XML content (so content must never be identified by file extension), guid is identical to link rather than a separate stable identifier, items carry no description/body text, and there is no atom:link rel=self or documented versioning, update cadence, or rate limit published by the ECB for this endpoint.",
+  "key_findings": [
+    "Official ECB RSS index page: https://www.ecb.europa.eu/home/html/rss.en.html, listing feeds for press/speeches, blog, statistical press releases, publications, working papers, market operations, procurement, yield curve, research bulletin, TIPS Consultative Group docs, and ~30 FX reference-rate feeds.",
+    "The press/speeches feed is reachable at both https://www.ecb.europa.eu/rss/press.html and https://www.ecb.europa.eu/rss/press.xml; both returned byte-for-byte equivalent RSS 2.0 XML when fetched on 2026-11-28/29, despite the .html URL not having an .xml extension.",
+    "Feed declares <?xml version=\"1.0\" encoding=\"utf-8\"?> and <rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\">; the docs element in the channel points to the generic RSS 2.0 spec at http://blogs.law.harvard.edu/tech/rss, i.e. there is no ECB-specific feed schema beyond standard RSS 2.0.",
+    "Channel-level metadata observed: title 'ECB - European Central Bank', link https://www.ecb.europa.eu/, copyright 'Copyright 2026, European Central Bank', webMaster webmaster@ecb.europa.eu, lastBuildDate in RFC 822 format with +0100/+0200 offset, generator 'Automatic'.",
+    "No atom:link rel=\"self\" element is present despite the atom namespace being declared on the <rss> root.",
+    "Item elements contain only title, link, guid and pubDate; guid value is identical to link (not a separate opaque identifier); no description/content field is populated for press items.",
+    "pubDate on items uses RFC 822 format with a numeric UTC offset, e.g. 'Sat, 28 Nov 2026 09:00:00 +0100'; all 15 items fetched had a pubDate present (none missing in this sample).",
+    "ECB's official disclaimer/copyright page (https://www.ecb.europa.eu/services/using-our-site/disclaimer/html/index.en.html) states: information distributed or reproduced 'must appear accurately and the ECB must be cited as the source', and 'if the information is modified by the user ... this must be stated explicitly' — directly matching this build's required ECB attribution (cite, reproduce accurately, state modifications)."
+  ],
+  "recommendations": [
+    "Treat every ECB feed URL (whether it ends in .html or .xml) purely by its HTTP Content-Type / parsed XML content, never by URL file extension, since ECB serves identical RSS 2.0 XML from .html-suffixed URLs.",
+    "Parse with standard RSS 2.0 element names (title, link, guid, pubDate, description) using a safe XML parser (defusedxml or equivalent, with DTD/entity expansion disabled) to satisfy the XXE/billion-laughs acceptance criterion.",
+    "Do not rely on guid as a distinct stable key from link in the ECB feed — for this build's identifier strategy, link (or link+pubDate) is the practically available unique key since guid duplicates link.",
+    "Store pubDate exactly as delivered (RFC 822 string) and parse only for display/ordering, never synthesizing a timestamp when absent — consistent with acceptance criterion 14.",
+    "Implement the required ECB attribution text (cite ECB as source, reproduce accurately, state any modification) verbatim per the disclaimer page wording, since this is the ECB's documented reproduction condition, not an invented policy.",
+    "Because no official rate-limit, polling-interval, or changelog is published for this feed, do not assume any hidden throttling beyond the project's own 15-minute collection cadence; be conservative and treat the feed as a plain static resource fetched on the same schedule as the other sources."
+  ],
+  "as_of": "2026-11-28/2026-11-29 (live fetch of ECB feed and pages; RSS format itself is the long-stable RSS 2.0 spec referenced via the Harvard docs link)",
+  "sources": [
+    {
+      "title": "RSS news feeds - European Central Bank",
+      "url": "https://www.ecb.europa.eu/home/html/rss.en.html",
+      "type": "official-docs",
+      "quote": "Press releases, speeches, interviews, press conference transcripts ... Statistical press releases ... Publications ... Working Papers, in pdf format"
+    },
+    {
+      "title": "ECB press/speeches RSS feed (press.xml)",
+      "url": "https://www.ecb.europa.eu/rss/press.xml",
+      "type": "official-docs",
+      "quote": "<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\"><channel><title>ECB - European Central Bank</title>..."
+    },
+    {
+      "title": "ECB press/speeches RSS feed (press.html, serves XML)",
+      "url": "https://www.ecb.europa.eu/rss/press.html",
+      "type": "official-docs",
+      "quote": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\"><channel>"
+    },
+    {
+      "title": "Disclaimer & copyright - European Central Bank",
+      "url": "https://www.ecb.europa.eu/services/using-our-site/disclaimer/html/index.en.html",
+      "type": "official-docs",
+      "quote": "When such information is distributed or reproduced, it must appear accurately and the ECB must be cited as the source. If the information is modified by the user ... this must be stated explicitly."
+    }
+  ],
+  "current_version": "RSS 2.0 (per the <rss version=\"2.0\"> declaration and the channel's docs link to the RSS 2.0 spec at http://blogs.law.harvard.edu/tech/rss); there is no separate ECB-specific feed API version — confirmed live on the press feed on 2026-11-28/29",
+  "api_surface": [
+    "HTTP GET https://www.ecb.europa.eu/rss/press.xml (or the equivalent .html URL) — primary feed this build will poll",
+    "Standard RSS 2.0 elements consumed: channel/title, channel/link, channel/lastBuildDate, item/title, item/link, item/guid, item/pubDate",
+    "No authentication, API key, or query parameters required; plain unauthenticated GET",
+    "No ECB-specific SDK/client library exists; this build will use httpx.get plus an XML parser directly against the feed URL list from https://www.ecb.europa.eu/home/html/rss.en.html"
+  ],
+  "pitfalls": [
+    "Feed URLs can carry a .html extension yet return RSS/XML content-type — fetch/parse logic must not branch on URL suffix.",
+    "item/guid duplicates item/link rather than providing an independent stable identifier, which affects any dedupe/identifier strategy keyed on guid alone.",
+    "No atom:link rel=\"self\" element despite the atom namespace being declared — feed is not fully self-describing per common RSS conventions.",
+    "Press items carry no description/body text, only title/link/guid/pubDate, so 'stored exactly as delivered' content will be minimal for this source.",
+    "No ECB-published changelog, versioning notice, or rate-limit/polling guidance for this feed was found in the last 3 years; absence of documented breaking changes could mean either genuine stability or simply that ECB does not publish a changelog for this surface — treat as stability not guaranteed by documentation."
+  ],
+  "uncertain": [
+    "pitfalls"
+  ]
+}

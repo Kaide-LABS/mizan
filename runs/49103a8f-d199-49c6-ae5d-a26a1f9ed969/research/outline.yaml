@@ -1,0 +1,178 @@
+# OSA research outline -- generated from the locked baby PRD. Do not hand-edit mid-run.
+topic: "Append-only, point-in-time event log ingestion of GDELT 2.0 export files and government RSS feeds in Python with httpx and DuckDB, with safe XML parsing"
+items:
+  - slug: "docs-gdelt-2-0-event-database"
+    title: "Official documentation: GDELT 2.0 Event Database"
+    question: "Find the OFFICIAL documentation for \"GDELT 2.0 Event Database\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 3 years."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-federal-reserve-rss-feeds"
+    title: "Official documentation: Federal Reserve RSS feeds"
+    question: "Find the OFFICIAL documentation for \"Federal Reserve RSS feeds\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 3 years."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-sec-rss-feeds-and-webmaster-faq"
+    title: "Official documentation: SEC RSS feeds and webmaster FAQ"
+    question: "Find the OFFICIAL documentation for \"SEC RSS feeds and webmaster FAQ\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 3 years."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-ecb-rss-feeds"
+    title: "Official documentation: ECB RSS feeds"
+    question: "Find the OFFICIAL documentation for \"ECB RSS feeds\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 3 years."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-eia-rss-feeds"
+    title: "Official documentation: EIA RSS feeds"
+    question: "Find the OFFICIAL documentation for \"EIA RSS feeds\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 3 years."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-httpx"
+    title: "Official documentation: httpx"
+    question: "Find the OFFICIAL documentation for \"httpx\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 3 years."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-duckdb-python-api"
+    title: "Official documentation: DuckDB Python API"
+    question: "Find the OFFICIAL documentation for \"DuckDB Python API\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 3 years."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-python-xml-etree-elementtree-xml-parsers-expat"
+    title: "Official documentation: Python xml.etree.ElementTree / xml.parsers.expat"
+    question: "Find the OFFICIAL documentation for \"Python xml.etree.ElementTree / xml.parsers.expat\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 3 years."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-defusedxml"
+    title: "Official documentation: defusedxml"
+    question: "Find the OFFICIAL documentation for \"defusedxml\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 3 years."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-python-zipfile"
+    title: "Official documentation: Python zipfile"
+    question: "Find the OFFICIAL documentation for \"Python zipfile\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 3 years."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-python-hashlib"
+    title: "Official documentation: Python hashlib"
+    question: "Find the OFFICIAL documentation for \"Python hashlib\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 3 years."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-python-argparse"
+    title: "Official documentation: Python argparse"
+    question: "Find the OFFICIAL documentation for \"Python argparse\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 3 years."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-pydantic-v2"
+    title: "Official documentation: Pydantic v2"
+    question: "Find the OFFICIAL documentation for \"Pydantic v2\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 3 years."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-mypy"
+    title: "Official documentation: mypy"
+    question: "Find the OFFICIAL documentation for \"mypy\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 3 years."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-ruff"
+    title: "Official documentation: ruff"
+    question: "Find the OFFICIAL documentation for \"ruff\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 3 years."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-pytest"
+    title: "Official documentation: pytest"
+    question: "Find the OFFICIAL documentation for \"pytest\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 3 years."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-windows-task-scheduler-schtasks"
+    title: "Official documentation: Windows Task Scheduler (schtasks)"
+    question: "Find the OFFICIAL documentation for \"Windows Task Scheduler (schtasks)\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 3 years."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "gdelt-v2-export-format"
+    title: "GDELT 2.0 events export format and lastupdate.txt"
+    question: "What are the exact 61 column names and order of the GDELT 2.0 events export, the DATEADDED format, the lastupdate.txt line layout and MD5 semantics, and how should a missed 15-minute interval be detected without using the file name as first-seen?"
+    kind: "research"
+    modules:
+      - "general-web"
+      - "github-debug"
+  - slug: "safe-xml-parsing-stdlib"
+    title: "Safe RSS/Atom parsing without new dependencies"
+    question: "Can stdlib xml.etree / xml.parsers.expat in Python 3.11-3.14 be set up to refuse DTDs and external or internal entity expansion (billion laughs, XXE), or is defusedxml needed, and how is either typed under mypy --strict?"
+    kind: "research"
+    modules:
+      - "general-web"
+      - "stackoverflow"
+  - slug: "rss-item-identity"
+    title: "Stable item identifiers for RSS 2.0 and Atom feeds"
+    question: "Which fields (guid, link, id, title plus pubDate) identify an item stably across fetches for the Fed, SEC, ECB and EIA feeds, and how should items without a guid be keyed while raw content is kept exactly as delivered?"
+    kind: "research"
+    modules:
+      - "general-web"
+      - "stackoverflow"
+  - slug: "httpx-limits-and-headers"
+    title: "httpx streaming with byte caps, User-Agent and Date headers"
+    question: "How do you stream an httpx response with a hard byte cap, capture status, byte count and the Date header on both success and failure, disable redirects to other hosts, and mock it offline with httpx.MockTransport?"
+    kind: "research"
+    modules:
+      - "general-web"
+      - "stackoverflow"
+      - "github-debug"
+  - slug: "zip-bomb-guards"
+    title: "Safe ZIP decompression limits in Python"
+    question: "How do you cap decompressed size and entry count when reading a single-member zip with zipfile, without trusting the declared file_size, and reject member names that would escape a directory?"
+    kind: "research"
+    modules:
+      - "stackoverflow"
+      - "general-web"
+  - slug: "duckdb-append-only-schema"
+    title: "DuckDB append-only revision schema"
+    question: "What DuckDB schema, constraints and insert patterns (e.g. INSERT ... ON CONFLICT DO NOTHING, sequences, BLOB vs VARCHAR for raw content) best support append-only revisions, deduplication by (source, item id, content hash), and size-on-disk reporting?"
+    kind: "research"
+    modules:
+      - "general-web"
+      - "stackoverflow"
+  - slug: "point-in-time-availability-window"
+    title: "Point-in-time data capture and availability windows"
+    question: "How do point-in-time / as-first-reported datasets record first-seen times and collection gaps to avoid look-ahead bias, and how should the window between previous success and first seen be presented?"
+    kind: "research"
+    modules:
+      - "general-web"
+      - "academic-papers"
+  - slug: "windows-task-scheduler-docs"
+    title: "Documenting a 15-minute Windows Task Scheduler job"
+    question: "What schtasks command line or Task Scheduler GUI steps run a Python console script every 15 minutes, including handling missed runs while the laptop is off and the working directory, so they can be documented but not executed?"
+    kind: "research"
+    modules:
+      - "general-web"
+execution:
+  timeRange: "last 3 years"
+  batchSize: 4
+  resume: true
+  docsRequired: true
+  academic:
+    enabled: true
+    queries:
+      - "point-in-time data look-ahead bias backtesting news events"
+      - "GDELT event data reliability and latency"
+      - "real-time vintage data first release revision bias"
+  githubLookup:
+    enabled: true
+    queries:
+      - "gdelt v2 lastupdate.txt export downloader python md5"
+      - "python rss archiver append-only first_seen"
+      - "duckdb append only event log python"
