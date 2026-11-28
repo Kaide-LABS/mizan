@@ -56,3 +56,20 @@ Choices made on this project and why. One fact per line. Written by OSA from eac
 - Out of scope: Changing any locked invariant (spot only, no leverage, no interest, no derivatives, no fake orders). _(run 8febae05, 2026-11-27)_
 - Out of scope: Building the slow layer or anything intraday/HFT. _(run 8febae05, 2026-11-27)_
 - Out of scope: Adding a gate-run CLI (separate follow-up). _(run 8febae05, 2026-11-27)_
+- Accepted risky assumption: The fixed context ceiling is set to the checkpoint's documented supported maximum context length; if that value cannot be determined offline, a documented default ceiling consistent with TimesFM 2.5's published maximum is used and recorded explicitly. _(run ea416c34, 2026-11-28)_
+- Accepted risky assumption: Research will be taken to confirm that fixed-ceiling compilation yields forecasts identical to exact-length compilation; the fixed-ceiling approach is adopted as the default unless that research shows a forecast difference or materially higher runtime. _(run ea416c34, 2026-11-28)_
+- Accepted risky assumption: Progress output is per-token/per-step text printed to the console (e.g. stdout or a logger), not a graphical progress bar dependency. _(run ea416c34, 2026-11-28)_
+- Accepted risky assumption: gate-run uses run_gate's existing default configuration (regimes, horizon, baseline) and the already-locked 14-token universe definition in the codebase, only overriding the symbol subset when the user specifies one. _(run ea416c34, 2026-11-28)_
+- Spec decision: The fixed context ceiling is `16384`, the documented supported maximum of `google/timesfm-2.5-200m-pytorch` (a multiple of the patch size 32); it is the PRD's stated default ("ceiling should come from the model/checkpoint's supported maximum"). No daily-candle... _(run ea416c34, 2026-11-28)_
+- Spec decision: A smaller runtime-motivated ceiling is permitted by the PRD but is NOT adopted: the offline builder cannot produce the benchmark evidence the PRD requires to justify deviating, so the documented maximum stands. The runtime trade-off is recorded as a code/doc... _(run ea416c34, 2026-11-28)_
+- Spec decision: Truncation surfacing is done in Mizan's own wrapper (never relying on TimesFM's silent truncation): when `len(context) > ceiling`, emit an explicit `logging.WARNING` and truncate to the most recent `ceiling` points inside `forecast()`. _(run ea416c34, 2026-11-28)_
+- Spec decision: Order-independence/compile-count tests inject a fake model by `monkeypatch.setitem(sys.modules, "timesfm", fake_module)` where `fake_module` exposes `TimesFM_2p5_200M_torch.from_pretrained(...)` and `ForecastConfig(...)`; this runs with the real torch/timesfm... _(run ea416c34, 2026-11-28)_
+- Spec decision: `gate-run` is implemented with stdlib `argparse` (the repo's existing CLI framework — no Click/Typer), as a new module `mizan/cli/gate.py` registered by one `gate_cli.add_subparser(subparsers)` line in `mizan/cli/main.py`; the subcommand verb is `gate-run`. _(run ea416c34, 2026-11-28)_
+- Spec decision: The candle DB is opened read-only: `db.connect(args.db_path, read_only=True)`. _(run ea416c34, 2026-11-28)_
+- Spec decision: Outputs are two files in `--output-dir` (created with `mkdir(parents=True, exist_ok=True)`): `gate_run_record.json` (machine-readable) and `gate_run_summary.md` (human-readable). _(run ea416c34, 2026-11-28)_
+- Spec decision: The machine-readable record is a Pydantic `GateRunRecord` (a `MizanBaseModel`) wrapping the existing `ComputedGateVerdict` plus envelope fields (data window, symbols, horizon, forecaster name/provenance, code version, run timestamp); it is serialised with... _(run ea416c34, 2026-11-28)_
+- Out of scope: Any change to the gate's scoring rules or thresholds. _(run ea416c34, 2026-11-28)_
+- Out of scope: New forecasters or fine-tuning. _(run ea416c34, 2026-11-28)_
+- Out of scope: New horizons or intervals. _(run ea416c34, 2026-11-28)_
+- Out of scope: Paper or live trading, order placement, position sizing. _(run ea416c34, 2026-11-28)_
+- Out of scope: The slow/event layer. _(run ea416c34, 2026-11-28)_

@@ -20,3 +20,9 @@ Stack, tools and conventions this project uses. One fact per line.
 - Constraint: Locked invariants: spot only, no leverage, no interest, no derivatives, no fake orders; research and backtest only, no live orders, no real money. _(run 8febae05, 2026-11-27)_
 - Constraint: Universe locked at 14 tokens; nine default-reject tokens (including BNB) stay rejected. _(run 8febae05, 2026-11-27)_
 - Constraint: Shared plumbing (raw_cache, upsert_candles, bar model, clock, universe) must stay and keep working; remove only Coinbase/Kraken-specific code. _(run 8febae05, 2026-11-27)_
+- Technologies/libraries this project documents and relies on: TimesFM, PyTorch, Hugging Face Hub, DuckDB, Binance public market data (data.binance.vision), Typer, Click, Pydantic, pytest, mypy, ruff _(run ea416c34, 2026-11-28)_
+- Constraint: Python; existing Mizan crypto codebase; DuckDB for candle storage; TimesFM 2.5 forecaster. _(run ea416c34, 2026-11-28)_
+- Constraint: mypy --strict on mizan/, ruff, and the full pytest suite must pass. _(run ea416c34, 2026-11-28)_
+- Constraint: All tests must run offline; the builder has no network access. _(run ea416c34, 2026-11-28)_
+- Constraint: Forecaster construction must never import torch or timesfm. _(run ea416c34, 2026-11-28)_
+- Constraint: Keep the pinned Apache-2.0 checkpoint google/timesfm-2.5-200m-pytorch. _(run ea416c34, 2026-11-28)_

@@ -11,6 +11,7 @@ from collections.abc import Callable, Sequence
 
 from mizan.cli import backtest as backtest_cli
 from mizan.cli import crypto as crypto_cli
+from mizan.cli import gate as gate_cli
 from mizan.cli import ingest as ingest_cli
 from mizan.cli import normalize as normalize_cli
 from mizan.cli import report as report_cli
@@ -41,6 +42,7 @@ def build_parser() -> argparse.ArgumentParser:
     backtest_cli.add_subparser(subparsers)
     report_cli.add_subparser(subparsers)
     crypto_cli.add_subparser(subparsers)
+    gate_cli.add_subparser(subparsers)
     return parser
 
 

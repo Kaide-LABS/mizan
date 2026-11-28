@@ -18,7 +18,7 @@ from mizan.crypto.gate.splits import InsufficientCandleHistoryError, walk_forwar
 from mizan.signal.gate_models import ForecastErrorRow, ForecastEvaluation
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Callable, Sequence
 
     import duckdb
 
@@ -47,6 +47,7 @@ def evaluate_forecaster(
     min_train: int = 32,
     regime_window: int = 14,
     min_regime_rows: int = 30,
+    progress: Callable[[str], None] | None = None,
 ) -> ForecastEvaluation:
     """Run `forecaster` walk-forward against `symbols`' closes and emit frozen OOS evidence.
 
@@ -73,6 +74,8 @@ def evaluate_forecaster(
     oos_regime: list[str] = []
 
     for symbol in sorted(symbols):
+        if progress is not None:
+            progress(symbol)
         _, closes = read_closes(con, symbol=symbol, granularity=granularity)
         n_obs = len(closes)
         splits = walk_forward_splits(

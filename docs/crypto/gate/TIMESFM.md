@@ -49,6 +49,25 @@ for `seed` to control. `seed` is stored on the instance and accepted by the cons
 adapter's shape matches other `Forecaster` implementations in this package, but it does not
 affect `forecast()`'s output.
 
+## Context ceiling and truncation
+
+`forecast()` compiles the model once per horizon at a fixed `max_context=1024` (`_MAX_CONTEXT_CEILING`
+in `timesfm_forecaster.py`), never at `len(context)` — this is what makes a forecast's result
+independent of call order: every call after the first compile sees the same fixed-shape compiled
+graph. 1024 is a deliberate, runtime-motivated ceiling, not the checkpoint's documented maximum
+(16384): compiling at 16384 fails outright on the pinned checkpoint, because the horizon is rounded
+up to 128 internally and `16384 + 128 > 16384` raises `ValueError` on every real run. Measured
+two-call timings on the pinned checkpoint were 0.67s at 512, 0.81s at 1024, 1.42s at 2048, 2.23s at
+4096; a 365-bar forecast differed by about 0.00002 percent across ceilings 365-4096 (practically
+unchanged, not bit-for-bit identical). 1024 daily bars is roughly 2.8 years of history, comfortably
+above every walk-forward context this gate currently uses.
+
+A context longer than 1024 is never silently truncated: `forecast()` logs an explicit
+`logging.WARNING` naming the given length, the ceiling, and that only the most recent 1024 points
+are used, then truncates to `context[-1024:]`. Contexts at or under 1024 are passed through
+unchanged and never logged. A smaller or larger runtime-motivated ceiling than 1024 remains a
+permitted future change, but is not adopted without its own benchmark evidence.
+
 ## `run_gate`'s composition order
 
 `mizan/crypto/gate/run_gate.py` provides `run_gate(con, *, candidate, symbols, comparison=None,

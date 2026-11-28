@@ -470,3 +470,127 @@ def test_ingest_universe_candles_reports_interior_gap_not_boundary_days(tmp_path
     assert btc_report.last_date == date(2024, 1, 3)
     assert btc_report.gaps == (date(2024, 1, 2),)
     con.close()
+
+
+def test_window_ending_on_last_day_of_completed_month_uses_monthly_archive(
+    tmp_path: Path,
+) -> None:
+    ts = datetime(2024, 1, 15, tzinfo=UTC)
+    raw_ms = int(ts.timestamp() * 1000)
+    row = _kline_csv_row(raw_ms, opening=1.0, high=2.0, low=0.5, close=1.5, volume=10.0)
+    zip_bytes = _build_zip("BTCUSDT", "2024-01", [row])
+    url = bulk_monthly_url("BTCUSDT", "1d", 2024, 1)
+    seen_monthly_get = False
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal seen_monthly_get
+        target = str(request.url)
+        if target == url:
+            seen_monthly_get = True
+            return httpx.Response(200, content=zip_bytes)
+        if target == url + ".CHECKSUM":
+            return httpx.Response(
+                200, content=_checksum_text(zip_bytes, "BTCUSDT-1d-2024-01.zip").encode()
+            )
+        if "/api/v3/klines" in target:
+            return httpx.Response(200, content=b"[]")
+        return httpx.Response(404)
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    bars = fetch_binance_candles(
+        "BTC",
+        granularity="1d",
+        start=datetime(2024, 1, 1, tzinfo=UTC),
+        end=datetime(2024, 1, 31, tzinfo=UTC),
+        client=client,
+        cache_dir=tmp_path,
+    )
+    assert seen_monthly_get
+    assert len(bars) == 1
+    assert bars[0].source == "binance_vision_bulk"
+
+
+def test_corrupted_monthly_zip_at_month_end_boundary_still_fails_closed(tmp_path: Path) -> None:
+    ts = datetime(2024, 1, 15, tzinfo=UTC)
+    raw_ms = int(ts.timestamp() * 1000)
+    row = _kline_csv_row(raw_ms, opening=1.0, high=2.0, low=0.5, close=1.5, volume=10.0)
+    zip_bytes = _build_zip("BTCUSDT", "2024-01", [row])
+    tampered_zip_bytes = zip_bytes + b"\x00"
+    url = bulk_monthly_url("BTCUSDT", "1d", 2024, 1)
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        target = str(request.url)
+        if target == url:
+            return httpx.Response(200, content=tampered_zip_bytes)
+        if target == url + ".CHECKSUM":
+            return httpx.Response(
+                200, content=_checksum_text(zip_bytes, "BTCUSDT-1d-2024-01.zip").encode()
+            )
+        if "/api/v3/klines" in target:
+            return httpx.Response(200, content=b"[]")
+        return httpx.Response(404)
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    with pytest.raises(BinanceChecksumError):
+        fetch_binance_candles(
+            "BTC",
+            granularity="1d",
+            start=datetime(2024, 1, 1, tzinfo=UTC),
+            end=datetime(2024, 1, 31, tzinfo=UTC),
+            client=client,
+            cache_dir=tmp_path,
+        )
+
+
+def test_window_ending_mid_month_sources_only_completed_months(tmp_path: Path) -> None:
+    jan_ts = datetime(2024, 1, 10, tzinfo=UTC)
+    feb_ts = datetime(2024, 2, 10, tzinfo=UTC)
+    jan_zip = _build_zip(
+        "BTCUSDT", "2024-01",
+        [_kline_csv_row(int(jan_ts.timestamp() * 1000), opening=1.0, high=2.0, low=0.5,
+                        close=1.5, volume=10.0)],
+    )
+    feb_zip = _build_zip(
+        "BTCUSDT", "2024-02",
+        [_kline_csv_row(int(feb_ts.timestamp() * 1000), opening=1.0, high=2.0, low=0.5,
+                        close=1.5, volume=10.0)],
+    )
+    jan_url = bulk_monthly_url("BTCUSDT", "1d", 2024, 1)
+    feb_url = bulk_monthly_url("BTCUSDT", "1d", 2024, 2)
+    march_url = bulk_monthly_url("BTCUSDT", "1d", 2024, 3)
+    requested_urls: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        target = str(request.url)
+        requested_urls.append(target)
+        if target == jan_url:
+            return httpx.Response(200, content=jan_zip)
+        if target == jan_url + ".CHECKSUM":
+            return httpx.Response(
+                200, content=_checksum_text(jan_zip, "BTCUSDT-1d-2024-01.zip").encode()
+            )
+        if target == feb_url:
+            return httpx.Response(200, content=feb_zip)
+        if target == feb_url + ".CHECKSUM":
+            return httpx.Response(
+                200, content=_checksum_text(feb_zip, "BTCUSDT-1d-2024-02.zip").encode()
+            )
+        if "/api/v3/klines" in target:
+            return httpx.Response(200, content=b"[]")
+        return httpx.Response(404)
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    bars = fetch_binance_candles(
+        "BTC",
+        granularity="1d",
+        start=datetime(2024, 1, 1, tzinfo=UTC),
+        end=datetime(2024, 3, 15, tzinfo=UTC),
+        client=client,
+        cache_dir=tmp_path,
+    )
+    assert jan_url in requested_urls
+    assert feb_url in requested_urls
+    assert march_url not in requested_urls
+    assert march_url + ".CHECKSUM" not in requested_urls
+    sources = {bar.source for bar in bars}
+    assert "binance_vision_bulk" in sources

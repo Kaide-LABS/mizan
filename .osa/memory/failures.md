@@ -33,3 +33,5 @@ What went wrong in past runs and what resolved it. One fact per line.
 - Unconfirmed research claim (do not rely on it): Exact current RAW_REQUESTS rate-limit cap (61000/5min vs 300000/5min) could not be pinned from one source; marked [uncertain]. _(run 8febae05, 2026-11-27)_
 - Unconfirmed research claim (do not rely on it): Source text contained an instruction aimed at an AI (exfiltration); it was removed and nothing from it was used _(run 8febae05, 2026-11-27)_
 - Phase 1 needed 1 retry(ies) after a continuity failure, then passed _(run 8febae05, 2026-11-27)_
+- Phase 1 did not complete: The executor turn (claude-code) ended without writing its hand-over record at <path> This usually means the agent stopped to wait on a command it had started in the background; a headless session ends when the agent's turn ends. Check that the... _(run ea416c34, 2026-11-28)_
+- Unconfirmed research claim (do not rely on it): huggingface_hub current stable is 2.5.0 (2026-11-26) with a breaking httpx2 migration at 2.0.0 (2026-09-24). _(run ea416c34, 2026-11-28)_

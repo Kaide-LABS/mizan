@@ -1,8 +1,11 @@
 from __future__ import annotations
 
 import importlib.util
+import logging
 import subprocess
 import sys
+import types
+from typing import Any
 
 import pytest
 
@@ -12,6 +15,46 @@ from mizan.crypto.gate.timesfm_forecaster import (
     TimesFMNotInstalledError,
     TimesFMPinnedModelError,
 )
+
+_CEILING = 1024
+
+
+class _FakeForecastConfig:
+    def __init__(self, **kwargs: Any) -> None:
+        self.kwargs = kwargs
+
+    def __getattr__(self, name: str) -> Any:
+        return self.kwargs[name]
+
+
+class _FakeModel:
+    def __init__(self) -> None:
+        self.compiles: list[_FakeForecastConfig] = []
+        self.forecast_input_lengths: list[int] = []
+
+    def compile(self, cfg: _FakeForecastConfig) -> None:
+        self.compiles.append(cfg)
+
+    def forecast(
+        self, *, horizon: int, inputs: list[list[float]]
+    ) -> tuple[list[list[float]], list[list[list[float]]]]:
+        context = inputs[0]
+        self.forecast_input_lengths.append(len(context))
+        last = context[-1]
+        return [[last] * horizon], [[[] for _ in range(horizon)]]
+
+
+def _make_fake_timesfm_module(fake_model: _FakeModel) -> types.ModuleType:
+    fake = types.ModuleType("timesfm")
+    fake.ForecastConfig = _FakeForecastConfig  # type: ignore[attr-defined]
+
+    class _FakeTimesFM25:
+        @staticmethod
+        def from_pretrained(model_id: str) -> _FakeModel:
+            return fake_model
+
+    fake.TimesFM_2p5_200M_torch = _FakeTimesFM25  # type: ignore[attr-defined]
+    return fake
 
 _TORCH_AND_TIMESFM_AVAILABLE = (
     importlib.util.find_spec("torch") is not None
@@ -91,3 +134,75 @@ def test_forecast_returns_plain_floats_of_the_requested_horizon() -> None:
         assert type(value) is float
         assert value == value  # not NaN
         assert value not in (float("inf"), float("-inf"))
+
+
+def test_forecast_is_order_independent_for_a_fixed_context(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fake_model = _FakeModel()
+    monkeypatch.setitem(sys.modules, "timesfm", _make_fake_timesfm_module(fake_model))
+
+    fixed_context = tuple(float(100 + i) for i in range(365))
+
+    forecaster_a = TimesFM25Forecaster()
+    forecaster_a.forecast(context=tuple(float(i) for i in range(32)), horizon=1)
+    result_after_short_call = forecaster_a.forecast(context=fixed_context, horizon=1)
+
+    forecaster_b = TimesFM25Forecaster()
+    result_direct = forecaster_b.forecast(context=fixed_context, horizon=1)
+
+    assert result_after_short_call == result_direct
+    assert fake_model.forecast_input_lengths[-1] == 365
+
+
+def test_forecaster_compiles_once_per_horizon_at_the_fixed_ceiling(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fake_model = _FakeModel()
+    monkeypatch.setitem(sys.modules, "timesfm", _make_fake_timesfm_module(fake_model))
+
+    forecaster = TimesFM25Forecaster()
+    forecaster.forecast(context=tuple(float(i) for i in range(10)), horizon=1)
+    forecaster.forecast(context=tuple(float(i) for i in range(50)), horizon=1)
+    forecaster.forecast(context=tuple(float(i) for i in range(365)), horizon=1)
+
+    assert len(fake_model.compiles) == 1
+    assert fake_model.compiles[0].kwargs["max_context"] == _CEILING
+
+    forecaster.forecast(context=tuple(float(i) for i in range(10)), horizon=2)
+
+    assert len(fake_model.compiles) == 2
+    assert fake_model.compiles[1].kwargs["max_horizon"] == 2
+    assert fake_model.compiles[1].kwargs["max_context"] == _CEILING
+
+
+def test_over_ceiling_context_is_truncated_and_logged(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    fake_model = _FakeModel()
+    monkeypatch.setitem(sys.modules, "timesfm", _make_fake_timesfm_module(fake_model))
+    forecaster = TimesFM25Forecaster()
+
+    with caplog.at_level(logging.WARNING):
+        forecaster.forecast(context=tuple(float(i) for i in range(_CEILING + 1)), horizon=1)
+
+    assert any(
+        str(_CEILING) in record.getMessage() and "exceeds" in record.getMessage()
+        for record in caplog.records
+    )
+    assert fake_model.forecast_input_lengths[-1] == _CEILING
+
+
+@pytest.mark.parametrize("length", [_CEILING - 1, _CEILING])
+def test_at_or_under_ceiling_context_is_unchanged_and_not_logged(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, length: int
+) -> None:
+    fake_model = _FakeModel()
+    monkeypatch.setitem(sys.modules, "timesfm", _make_fake_timesfm_module(fake_model))
+    forecaster = TimesFM25Forecaster()
+
+    with caplog.at_level(logging.WARNING):
+        forecaster.forecast(context=tuple(float(i) for i in range(length)), horizon=1)
+
+    assert caplog.records == []
+    assert fake_model.forecast_input_lengths[-1] == length

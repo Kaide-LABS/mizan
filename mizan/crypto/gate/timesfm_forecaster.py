@@ -12,11 +12,25 @@ conforms to.
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 from mizan.signal.contract import SignalProvenance
 
+logger = logging.getLogger(__name__)
+
 _PINNED_MODEL_ID = "google/timesfm-2.5-200m-pytorch"
+
+#: Fixed compile-time context ceiling. `google/timesfm-2.5-200m-pytorch`'s documented supported
+#: maximum context is 16384 (a multiple of the patch size 32), but compiling at that ceiling fails
+#: for every real run here: with the horizon rounded up to 128, 16384 + 128 > 16384 raises
+#: `ValueError` on the pinned checkpoint. 1024 is a deliberate, runtime-motivated ceiling instead:
+#: measured two-call timings were 0.67s at 512, 0.81s at 1024, 1.42s at 2048, 2.23s at 4096, and a
+#: 365-bar forecast differed by about 0.00002 percent across ceilings 365-4096 (not bit-for-bit
+#: identical, but practically unchanged) -- so 1024 (~2.8 years of daily bars) is chosen for
+#: runtime rather than correctness. Longer contexts are truncated to the most recent 1024 points,
+#: with an explicit logged warning (never silent) -- see docs/crypto/gate/TIMESFM.md.
+_MAX_CONTEXT_CEILING = 1024
 
 
 class TimesFMPinnedModelError(ValueError):
@@ -74,12 +88,18 @@ class TimesFM25Forecaster:
         if not context:
             raise ValueError("context must be non-empty")
         model = self._load_model()
+        if len(context) > _MAX_CONTEXT_CEILING:
+            logger.warning(
+                "context length %d exceeds the fixed ceiling %d; using the most recent %d points",
+                len(context), _MAX_CONTEXT_CEILING, _MAX_CONTEXT_CEILING,
+            )
+            context = context[-_MAX_CONTEXT_CEILING:]
         if self._compiled_horizon != horizon:
             import timesfm
 
             model.compile(
                 timesfm.ForecastConfig(
-                    max_context=max(len(context), 1),
+                    max_context=_MAX_CONTEXT_CEILING,
                     max_horizon=horizon,
                     normalize_inputs=True,
                     use_continuous_quantile_head=True,

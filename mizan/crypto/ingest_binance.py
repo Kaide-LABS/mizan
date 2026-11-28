@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import io
 import zipfile
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import httpx
@@ -278,7 +278,7 @@ def fetch_binance_candles(
             if month_cursor.month == 12
             else date(month_cursor.year, month_cursor.month + 1, 1)
         )
-        if next_month <= end_date:
+        if (next_month - timedelta(days=1)) <= end_date:
             url = bulk_monthly_url(symbol, granularity, month_cursor.year, month_cursor.month)
             zip_bytes = _fetch_bulk_zip(url, client=client, cache_dir=cache_dir)
             if zip_bytes is not None:

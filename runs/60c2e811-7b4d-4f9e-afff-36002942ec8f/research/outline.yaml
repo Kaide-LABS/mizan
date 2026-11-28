@@ -1,0 +1,131 @@
+# OSA research outline -- generated from the locked baby PRD. Do not hand-edit mid-run.
+topic: "TimesFM 2.5 fixed-context compilation, DuckDB-backed gate CLI design, and Binance data.vision month-end bulk sourcing for a halal spot-crypto backtest sandbox"
+items:
+  - slug: "docs-timesfm"
+    title: "Official documentation: TimesFM"
+    question: "Find the OFFICIAL documentation for \"TimesFM\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 3 years."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-google-timesfm-2-5-200m-pytorch"
+    title: "Official documentation: google/timesfm-2.5-200m-pytorch"
+    question: "Find the OFFICIAL documentation for \"google/timesfm-2.5-200m-pytorch\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 3 years."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-pytorch"
+    title: "Official documentation: PyTorch"
+    question: "Find the OFFICIAL documentation for \"PyTorch\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 3 years."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-duckdb"
+    title: "Official documentation: DuckDB"
+    question: "Find the OFFICIAL documentation for \"DuckDB\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 3 years."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-binance-public-data-data-binance-vision"
+    title: "Official documentation: Binance Public Data (data.binance.vision)"
+    question: "Find the OFFICIAL documentation for \"Binance Public Data (data.binance.vision)\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 3 years."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-pytest"
+    title: "Official documentation: pytest"
+    question: "Find the OFFICIAL documentation for \"pytest\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 3 years."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-mypy"
+    title: "Official documentation: mypy"
+    question: "Find the OFFICIAL documentation for \"mypy\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 3 years."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-ruff"
+    title: "Official documentation: ruff"
+    question: "Find the OFFICIAL documentation for \"ruff\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 3 years."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-pydantic"
+    title: "Official documentation: Pydantic"
+    question: "Find the OFFICIAL documentation for \"Pydantic\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 3 years."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "timesfm-25-context-config"
+    title: "TimesFM 2.5 ForecastConfig and supported max context"
+    question: "What max_context does the google/timesfm-2.5-200m-pytorch checkpoint support, how is ForecastConfig/compile used, and does compiling at a fixed ceiling change forecasts versus exact-length compilation?"
+    kind: "research"
+    modules:
+      - "general-web"
+      - "github-debug"
+      - "stackoverflow"
+  - slug: "timesfm-compile-cost"
+    title: "TimesFM recompilation runtime cost"
+    question: "What is the runtime cost of recompiling TimesFM per call versus compiling once at a fixed ceiling, to justify the chosen fix across thousands of walk-forward calls?"
+    kind: "research"
+    modules:
+      - "general-web"
+      - "github-debug"
+  - slug: "timesfm-offline-fake-model"
+    title: "Testing TimesFM wrappers offline without torch/timesfm"
+    question: "What patterns let a forecaster be unit-tested with a fake model while guaranteeing construction never imports torch or timesfm?"
+    kind: "research"
+    modules:
+      - "github-debug"
+      - "stackoverflow"
+  - slug: "duckdb-candle-reads"
+    title: "DuckDB candle querying patterns"
+    question: "How should the gate-run CLI efficiently read OHLCV candles for a symbol subset and window from an existing DuckDB database?"
+    kind: "research"
+    modules:
+      - "general-web"
+      - "stackoverflow"
+  - slug: "diebold-mariano-gate-record"
+    title: "Diebold-Mariano and forecast-gate record design"
+    question: "What fields and serialisation make a forecast-evaluation verdict (DM rows, calibration, per-regime errors) reproducible and machine-readable?"
+    kind: "research"
+    modules:
+      - "general-web"
+      - "academic-papers"
+  - slug: "binance-vision-monthly-boundary"
+    title: "Binance data.vision monthly vs daily bulk availability"
+    question: "When does data.binance.vision publish a month's monthly bulk zip and how to detect a window ending on the last day of a completed month so monthly archives (not REST) are used?"
+    kind: "research"
+    modules:
+      - "general-web"
+      - "github-debug"
+  - slug: "python-cli-progress"
+    title: "CLI progress reporting for long runs"
+    question: "How does Mizan's existing CLI structure commands, and what is the idiomatic way to print progress for a ~44-minute run?"
+    kind: "research"
+    modules:
+      - "general-web"
+      - "stackoverflow"
+  - slug: "code-version-provenance"
+    title: "Capturing code version for reproducibility"
+    question: "How to record a reliable code version (git describe/commit, package version) in an output record without requiring network access?"
+    kind: "research"
+    modules:
+      - "general-web"
+      - "stackoverflow"
+execution:
+  timeRange: "last 3 years"
+  batchSize: 4
+  resume: true
+  docsRequired: true
+  academic:
+    enabled: true
+    queries:
+      - "Diebold-Mariano test forecast accuracy comparison"
+      - "TimesFM zero-shot time series foundation model forecasting"
+      - "forecast calibration reliability evaluation time series"
+  githubLookup:
+    enabled: true
+    queries:
+      - "TimesFM pytorch forecaster wrapper ForecastConfig max_context"
+      - "walk-forward forecast gate Diebold-Mariano python"
+      - "binance data vision monthly daily klines downloader checksum python"

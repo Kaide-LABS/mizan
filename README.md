@@ -44,9 +44,14 @@ Optional flags: `--interval-days` (rebalance interval, default 30), `--granulari
 
 ### Pulling real Binance data
 
-`mizan crypto-pipeline` above runs end to end but is normally exercised in tests against a mocked
-transport -- it has not, as of this writing, been run end to end against real Binance servers as
-part of this repository's own verification. `scripts/binance_live_pull.py` is a separate,
+`mizan crypto-pipeline` above is normally exercised in tests against a mocked transport. On
+2026-11-28 the pipeline was run against real Binance 2024 data end to end as part of this
+repository's own verification, and a manual TimesFM 2.5 zero-shot, one-day-horizon, 14-token gate
+run against that real data returned **FAIL** (not significantly better than the naive baseline;
+calibration rejected) -- see [docs/crypto/gate/TIMESFM.md](docs/crypto/gate/TIMESFM.md). That run
+used a workaround for the TimesFM context-order defect this build fixes, so it is not guaranteed
+reproducible by the corrected forecaster and has not been re-run since the fix.
+`scripts/binance_live_pull.py` is a separate,
 standalone, manual command that makes real HTTP requests to `data.binance.vision` and
 `data-api.binance.vision` and writes real candles into a local DuckDB file and cache:
 
@@ -61,6 +66,26 @@ this). It issues plain, single-shot requests with no rate-limit or backoff handl
 it in a loop or from an automated job; repeated/aggressive polling can trigger a temporary Binance
 IP ban.
 
+### Usage: `mizan gate-run`
+
+Runs the existing measured gate against candles already stored in a DuckDB file and writes a
+reproducible verdict:
+
+```
+mizan gate-run --db-path data/mizan.duckdb --output-dir data/gate_run \
+  --symbol BTC --symbol ETH --horizon 1
+```
+
+Flags: `--db-path` (required, an existing DuckDB file of candles), `--output-dir` (required,
+created if missing), `--symbol` (repeatable; defaults to the full 14-token universe), `--horizon`
+(default `1`). It writes `gate_run_record.json` (machine-readable, overwriting any existing file of
+that name) and `gate_run_summary.md` (human-readable) into `--output-dir`, and prints per-symbol
+progress while running. Requires the `timesfm` extra (`pip install 'mizan[timesfm]'`). A **FAIL**
+verdict is a normal, successful run and still exits 0 -- only a loud error (an unknown `--symbol`,
+a missing `timesfm`/`torch` install, or missing/short candles) exits 1 with a `HALT:` message on
+stderr and no files written. `data/` is git-ignored; the 2026-11-28 real-data FAIL run above is the
+one such run on record.
+
 Checks:
 
 ```
@@ -71,9 +96,8 @@ ruff check .
 
 ## What is not built
 
-- The validation gate is now a measured gate: out-of-sample testing, calibration, per-token and per-regime error, and Diebold-Mariano significance tests against the naive baseline are implemented and tested (`mizan/crypto/gate/`, see [docs/crypto/gate/SCORING.md](docs/crypto/gate/SCORING.md)), and a first real signal adapter exists -- a TimesFM 2.5 zero-shot `Forecaster` (`mizan/crypto/gate/timesfm_forecaster.py`, see [docs/crypto/gate/TIMESFM.md](docs/crypto/gate/TIMESFM.md)) pinned to the Apache-2.0 checkpoint, behind an optional `timesfm` install extra. `run_gate(...)` composes the whole pipeline into one call. All of this has been run and tested only against synthetic, offline candle fixtures, including the one real TimesFM verdict run recorded in TIMESFM.md; a real-data Binance evaluation run and allocation/CLI wiring (calling `require_passing_measured_gate` from a live trading path) remain unbuilt.
+- The validation gate is now a measured gate: out-of-sample testing, calibration, per-token and per-regime error, and Diebold-Mariano significance tests against the naive baseline are implemented and tested (`mizan/crypto/gate/`, see [docs/crypto/gate/SCORING.md](docs/crypto/gate/SCORING.md)), and a first real signal adapter exists -- a TimesFM 2.5 zero-shot `Forecaster` (`mizan/crypto/gate/timesfm_forecaster.py`, see [docs/crypto/gate/TIMESFM.md](docs/crypto/gate/TIMESFM.md)) pinned to the Apache-2.0 checkpoint, behind an optional `timesfm` install extra. `mizan gate-run` (see Usage below) runs the whole pipeline against stored candles and writes a reproducible verdict record. Most of this is tested only against synthetic, offline candle fixtures; the one real-data run recorded is the 2026-11-28 FAIL described above, and allocation/CLI wiring (calling `require_passing_measured_gate` from a live trading path) remains unbuilt.
 - The two-speed design (a slow layer that reads world events and a fast layer that trades on short-horizon forecasts) is documented in [docs/crypto/ROADMAP.md](docs/crypto/ROADMAP.md), not built.
-- The pipeline has been tested end to end against simulated prices and mocked exchange responses. Results on real market data are still to come.
 - The fiqh register has not been reviewed by a scholar.
 
 ## Layout
