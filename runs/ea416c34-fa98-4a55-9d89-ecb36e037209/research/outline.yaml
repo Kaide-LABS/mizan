@@ -1,0 +1,134 @@
+# OSA research outline -- generated from the locked baby PRD. Do not hand-edit mid-run.
+topic: "Correct TimesFM 2.5 context handling, a reproducible gate-run CLI, and Binance monthly-archive sourcing in Mizan"
+items:
+  - slug: "docs-timesfm"
+    title: "Official documentation: TimesFM"
+    question: "Find the OFFICIAL documentation for \"TimesFM\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 2 years."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-pytorch"
+    title: "Official documentation: PyTorch"
+    question: "Find the OFFICIAL documentation for \"PyTorch\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 2 years."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-hugging-face-hub"
+    title: "Official documentation: Hugging Face Hub"
+    question: "Find the OFFICIAL documentation for \"Hugging Face Hub\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 2 years."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-duckdb"
+    title: "Official documentation: DuckDB"
+    question: "Find the OFFICIAL documentation for \"DuckDB\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 2 years."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-binance-public-market-data-data-binance-vision"
+    title: "Official documentation: Binance public market data (data.binance.vision)"
+    question: "Find the OFFICIAL documentation for \"Binance public market data (data.binance.vision)\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 2 years."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-typer"
+    title: "Official documentation: Typer"
+    question: "Find the OFFICIAL documentation for \"Typer\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 2 years."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-click"
+    title: "Official documentation: Click"
+    question: "Find the OFFICIAL documentation for \"Click\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 2 years."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-pydantic"
+    title: "Official documentation: Pydantic"
+    question: "Find the OFFICIAL documentation for \"Pydantic\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 2 years."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-pytest"
+    title: "Official documentation: pytest"
+    question: "Find the OFFICIAL documentation for \"pytest\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 2 years."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-mypy"
+    title: "Official documentation: mypy"
+    question: "Find the OFFICIAL documentation for \"mypy\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 2 years."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "docs-ruff"
+    title: "Official documentation: ruff"
+    question: "Find the OFFICIAL documentation for \"ruff\": its current stable version, how it is installed or enabled, the API surface this build will use, and any breaking changes or pitfalls in the last 2 years."
+    kind: "docs"
+    modules:
+      - "general-web"
+  - slug: "timesfm-context-config"
+    title: "TimesFM 2.5 ForecastConfig context semantics"
+    question: "How does ForecastConfig.max_context affect forecasts, and does compiling once at a fixed ceiling produce the same forecast as exact-length compilation for a given context (no silent truncation)?"
+    kind: "research"
+    modules:
+      - "general-web"
+      - "github-debug"
+  - slug: "timesfm-checkpoint-max-context"
+    title: "Supported maximum context of google/timesfm-2.5-200m-pytorch"
+    question: "What is the checkpoint/model's documented supported maximum context length to use as the fixed ceiling?"
+    kind: "research"
+    modules:
+      - "general-web"
+      - "github-debug"
+  - slug: "timesfm-compile-runtime"
+    title: "Compilation/recompile cost in TimesFM 2.5"
+    question: "What is the runtime cost of recompiling per call versus compiling once at a fixed ceiling, to justify the fixed-ceiling choice for thousands of walk-forward calls?"
+    kind: "research"
+    modules:
+      - "github-debug"
+      - "general-web"
+  - slug: "mizan-cli-pattern"
+    title: "Existing mizan CLI command structure"
+    question: "What CLI framework and command-registration pattern does mizan use so gate-run matches existing commands?"
+    kind: "research"
+    modules:
+      - "github-debug"
+  - slug: "duckdb-candle-read"
+    title: "Reading stored candles from DuckDB"
+    question: "How are candles stored and queried from the Mizan DuckDB schema so gate-run can load windows per symbol?"
+    kind: "research"
+    modules:
+      - "general-web"
+      - "stackoverflow"
+  - slug: "binance-monthly-boundary"
+    title: "Binance public data monthly vs daily archive boundaries"
+    question: "How are monthly and daily bulk archives published on data.binance.vision, and what determines whether a month is 'completed' for bulk sourcing at a month-end window boundary?"
+    kind: "research"
+    modules:
+      - "general-web"
+      - "github-debug"
+  - slug: "gate-verdict-record"
+    title: "Diebold-Mariano and calibration fields in the gate verdict"
+    question: "What fields does run_gate produce (reasons, per-token/regime errors, calibration, Diebold-Mariano rows) that the reproducible record and summary must serialise?"
+    kind: "research"
+    modules:
+      - "academic-papers"
+      - "general-web"
+execution:
+  timeRange: "last 2 years"
+  batchSize: 4
+  resume: true
+  docsRequired: true
+  academic:
+    enabled: true
+    queries:
+      - "Diebold-Mariano test for comparing predictive accuracy"
+      - "probabilistic forecast calibration evaluation time series"
+      - "TimesFM foundation model zero-shot time series forecasting"
+  githubLookup:
+    enabled: true
+    queries:
+      - "TimesFM ForecastConfig max_context walk-forward forecasting"
+      - "Binance public data monthly daily klines zip downloader checksum"
+      - "python CLI command reproducible evaluation record JSON summary"
