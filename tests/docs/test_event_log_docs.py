@@ -25,6 +25,7 @@ def test_doc_scheduling_command_uses_no_invalid_or_destructive_flags() -> None:
     assert "/ri" not in flags  # not applicable to a minute schedule
     assert "/z" not in flags  # marks the task for deletion after its final run
     assert "--events-db-path" in command
+    assert "pythonw.exe" in command  # no console window on each scheduled run
 
 
 def test_doc_overrides_laptop_unfriendly_task_defaults() -> None:
@@ -34,6 +35,7 @@ def test_doc_overrides_laptop_unfriendly_task_defaults() -> None:
         "-AllowStartIfOnBatteries",
         "-DontStopIfGoingOnBatteries",
         "-ExecutionTimeLimit",
+        "-Priority 5",
     ):
         assert switch in text, f"{switch!r} missing from docs/EVENT_LOG.md"
 

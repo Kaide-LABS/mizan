@@ -57,6 +57,8 @@ def _check_gitignore_coverage(settings: EventsSettings) -> None:
             cwd=str(git_root),
             capture_output=True,
             check=False,
+            # Without this, a caller with no console (pythonw.exe) gets a window per git call.
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         if result.returncode != 0:
             raise UnignoredPathError(

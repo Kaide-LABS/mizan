@@ -275,7 +275,7 @@ only describes commands an operator may choose to run themselves to use Windows 
 
 ```
 schtasks /create /tn "Mizan events-collect" /sc minute /mo 15 ^
-  /tr "C:\Users\you\HMS\.venv\Scripts\python.exe -m mizan.cli.main events-collect --events-db-path C:\Users\you\HMS\data\events\events.duckdb"
+  /tr "C:\Users\you\HMS\.venv\Scripts\pythonw.exe -m mizan.cli.main events-collect --events-db-path C:\Users\you\HMS\data\events\events.duckdb"
 ```
 
 **Step 2**: change the defaults that are wrong for a laptop (PowerShell):
@@ -283,7 +283,7 @@ schtasks /create /tn "Mizan events-collect" /sc minute /mo 15 ^
 ```
 $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries `
   -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew `
-  -ExecutionTimeLimit (New-TimeSpan -Minutes 10)
+  -ExecutionTimeLimit (New-TimeSpan -Minutes 10) -Priority 5
 Set-ScheduledTask -TaskName "Mizan events-collect" -Settings $settings
 ```
 
@@ -294,6 +294,22 @@ Set-ScheduledTask -TaskName "Mizan events-collect" -Settings $settings
   when the laptop switches to battery.
 - `-ExecutionTimeLimit` ends a run stuck for ten minutes, which covers the case the fetch
   deadline cannot (§6). `-MultipleInstances IgnoreNew` stops two runs overlapping.
+- `-Priority 5` runs the task at normal priority; the Task Scheduler default (7) is below normal.
+  On one laptop the first run took about five minutes at the default, and later runs at 5 took
+  between half a minute and three and a half minutes. This was not a controlled comparison.
+
+**No window, so no output**: `pythonw.exe` runs the collector without a console window, which
+also means nothing it prints is kept. Check on it with `mizan events-status` (failed fetches are
+recorded there) and with the task's last result, where anything but `0` means the run failed:
+
+```
+schtasks /query /tn "Mizan events-collect" /v /fo list
+```
+
+A run that stops before reaching the database shows only in that result. To see the message, run
+the same command by hand with `python.exe`.
+
+The task runs only while you are signed in.
 
 **"Start in" / working directory**: Task Scheduler's default working directory for a scheduled
 action is `%SystemRoot%\System32`, not the repository. A *relative* `--events-db-path` (or

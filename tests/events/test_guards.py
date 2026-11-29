@@ -212,3 +212,24 @@ def test_gitignore_coverage_passes_when_gitignored(tmp_path: Path) -> None:
 def test_gitignore_coverage_skipped_outside_any_git_tree(tmp_path: Path) -> None:
     settings = EventsSettings(db_path=tmp_path / "events.duckdb")
     _check_gitignore_coverage(settings)  # must not raise: no git tree at all
+
+
+def test_gitignore_check_opens_no_console_window(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen: list[int] = []
+
+    def fake_run(*_args: object, **kwargs: object) -> subprocess.CompletedProcess[bytes]:
+        flags = kwargs["creationflags"]
+        assert isinstance(flags, int)
+        seen.append(flags)
+        return subprocess.CompletedProcess(args=[], returncode=0)
+
+    (tmp_path / ".git").mkdir()
+    monkeypatch.setattr(shutil, "which", lambda _name: "git")
+    monkeypatch.setattr(subprocess, "run", fake_run)
+
+    _check_gitignore_coverage(EventsSettings(db_path=tmp_path / "data" / "events.duckdb"))
+
+    expected = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    assert seen == [expected, expected]
