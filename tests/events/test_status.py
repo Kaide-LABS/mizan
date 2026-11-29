@@ -12,7 +12,7 @@ import pytest
 from mizan.cli.main import build_parser
 from mizan.events.collect import collect_once
 from mizan.events.settings import EventsSettings
-from mizan.events.status import compute_status, format_status
+from mizan.events.status import _item_count, _recent_failures, compute_status, format_status
 from mizan.events.store import AttemptRow, EventStore
 from tests.events.helpers import (
     FakeClock,
@@ -231,12 +231,33 @@ def test_status_module_has_no_write_sql_or_http_import() -> None:
 def test_compute_status_source_id_is_parameterized_against_sql_injection(
     settings: EventsSettings,
 ) -> None:
+    malicious_source_id = "o'r'1'='1"
     with EventStore(settings.db_path) as store:
-        pass
+        now = datetime(2026, 11, 28, 0, 0, tzinfo=UTC)
+        store.record_attempt(
+            AttemptRow(
+                fetch_id=store.next_fetch_id(),
+                source_id="sec",
+                request_kind="feed",
+                url="https://www.sec.gov/news/pressreleases.rss",
+                started_at=now,
+                completed_at=now,
+                http_status=500,
+                byte_count=0,
+                server_date=None,
+                error_text="HTTP 500",
+                raw_ref=None,
+                outcome="failure",
+                is_source_success=False,
+                gdelt_interval=None,
+            )
+        )
     with EventStore(settings.db_path, read_only=True) as store:
+        # a value containing a SQL metacharacter must never raise and must never match rows
+        # belonging to other sources via string interpolation — it has to come back empty.
+        assert _item_count(store, malicious_source_id) == 0
+        assert _recent_failures(store, malicious_source_id, failure_limit=20) == ()
         report = compute_status(store, settings)
-    # every real call uses a registered id from SOURCE_IDS; this asserts the report still
-    # behaves safely (empty, not error-raising) for the registered-id codepath used internally.
     assert report.sources
 
 
