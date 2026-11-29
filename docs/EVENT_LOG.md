@@ -120,6 +120,12 @@ Two separate figures, because they come from different mechanisms and grow diffe
 - **XML nesting depth**: capped at `max_xml_depth` (default 64).
 - **Request timeout**: `request_timeout_seconds` (default 15.0), applied per httpx operation —
   see the `trust_env=False` limitation note in §7 for what this does *not* cover.
+- **Fetch deadline**: `fetch_deadline_seconds` (default 60.0), a total wall-clock limit on each
+  request, so a server that trickles its response cannot stall a run. When exceeded, the attempt
+  is recorded as a failure, the body is discarded and the remaining sources continue. It is
+  checked when the response headers arrive and on every read of the body, so a read already
+  waiting can overrun it by up to the request timeout. It **cannot interrupt** a server that
+  trickles the headers themselves; the scheduled task's run-time limit (§9) is the backstop.
 
 ## 7. `events-collect` usage
 
@@ -262,28 +268,41 @@ window_seconds=None present_at_first_collection_count=1
 ### Scheduling (filled in)
 
 This documentation does not create, install or start any scheduled task, service or daemon — it
-only describes a command line an operator may choose to run themselves via Windows Task
-Scheduler. A worked example, every 15 minutes, with an **absolute** `--events-db-path`:
+only describes commands an operator may choose to run themselves to use Windows Task Scheduler.
+
+**Step 1**: create the task, every 15 minutes, with an **absolute** `--events-db-path`
+(Command Prompt syntax; replace `C:\Users\you\HMS` with your repository path):
 
 ```
 schtasks /create /tn "Mizan events-collect" /sc minute /mo 15 ^
-  /tr "C:\Users\you\HMS\.venv\Scripts\python.exe -m mizan.cli.main events-collect --events-db-path C:\Users\you\HMS\data\events\events.duckdb" ^
-  /st 00:00 /ri 15
+  /tr "C:\Users\you\HMS\.venv\Scripts\python.exe -m mizan.cli.main events-collect --events-db-path C:\Users\you\HMS\data\events\events.duckdb"
 ```
 
-Two details matter and are easy to get wrong on a laptop that is often off or asleep:
+**Step 2**: change the defaults that are wrong for a laptop (PowerShell):
 
-- **"Start in" / working directory**: Task Scheduler's default working directory for a scheduled
-  action is `%SystemRoot%\System32`, not the repository. A *relative* `--events-db-path` (or
-  relying on the default) combined with that default working directory can silently start a
-  second, disconnected event history next to `System32` rather than appending to the real one.
-  Always pass an absolute `--events-db-path` in the scheduled command, as above, so the working
-  directory the task happens to start in cannot matter.
-- **Missed runs**: a laptop that is frequently suspended or off will miss scheduled 15-minute
-  triggers. In the task's Settings tab (or via `/z` / the "run as soon as possible after a
-  scheduled start is missed" option in the Task Scheduler UI), enable "run task as soon as
-  possible after a scheduled start is missed" so a long sleep does not simply skip every
-  interval it slept through.
+```
+$settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries `
+  -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew `
+  -ExecutionTimeLimit (New-TimeSpan -Minutes 10)
+Set-ScheduledTask -TaskName "Mizan events-collect" -Settings $settings
+```
+
+- `-StartWhenAvailable` is "run task as soon as possible after a scheduled start is missed", so
+  runs missed while the laptop slept are not simply skipped. It cannot recover what the sources
+  published and removed in the meantime.
+- Without the two battery switches, Windows does not start the task on battery power and stops it
+  when the laptop switches to battery.
+- `-ExecutionTimeLimit` ends a run stuck for ten minutes, which covers the case the fetch
+  deadline cannot (§6). `-MultipleInstances IgnoreNew` stops two runs overlapping.
+
+**"Start in" / working directory**: Task Scheduler's default working directory for a scheduled
+action is `%SystemRoot%\System32`, not the repository. A *relative* `--events-db-path` (or
+relying on the default) combined with that default working directory can silently start a second,
+disconnected event history under `System32` rather than appending to the real one. Always pass an
+absolute `--events-db-path` in the scheduled command, as above, so the working directory the task
+happens to start in cannot matter.
+
+To remove the task: `schtasks /delete /tn "Mizan events-collect"`.
 
 ## 10. Phase-1 test-gap closure note
 

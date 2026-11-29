@@ -58,6 +58,7 @@ class EventsSettings(MizanBaseModel):
     max_response_bytes: int = 20_000_000
     max_decompressed_bytes: int = 200_000_000
     request_timeout_seconds: float = 15.0
+    fetch_deadline_seconds: float = 60.0
     max_xml_depth: int = 64
 
     @property

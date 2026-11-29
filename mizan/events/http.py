@@ -1,4 +1,4 @@
-"""The HTTP chokepoint: register gate, request spacing, byte caps, no redirects.
+"""The HTTP chokepoint: register gate, request spacing, byte caps, deadline, no redirects.
 
 Implements PHASE_1_SPEC.md "mizan/events/http.py". This is the only place network requests are
 ever made. Every request goes through ``EventsHttpClient.fetch``, which refuses any source id
@@ -10,6 +10,7 @@ before an httpx client is touched.
 from __future__ import annotations
 
 import re
+from collections.abc import Callable, Iterator
 from datetime import datetime
 from types import TracebackType
 
@@ -33,6 +34,31 @@ _GDELT_EXPORT_PATH_RE = re.compile(r"^/gdeltv2/\d{14}\.export\.CSV\.zip$")
 
 class DisallowedUrlError(ValueError):
     """Raised when a URL's scheme or host is not permitted for the given source."""
+
+
+class _DeadlineExceededError(Exception):
+    """Raised when a fetch's total deadline has passed."""
+
+
+class _DeadlineStream(httpx.SyncByteStream):
+    """Wraps a response stream and checks the total deadline on every network read.
+
+    The check sits on the raw stream, below content decoding, so a compressed response that
+    trickles in without yet producing any decoded bytes is still cut off.
+    """
+
+    def __init__(self, inner: httpx.SyncByteStream, expired: Callable[[], bool]) -> None:
+        self._inner = inner
+        self._expired = expired
+
+    def __iter__(self) -> Iterator[bytes]:
+        for chunk in self._inner:
+            if self._expired():
+                raise _DeadlineExceededError
+            yield chunk
+
+    def close(self) -> None:
+        self._inner.close()
 
 
 class FetchResult(MizanBaseModel):
@@ -118,7 +144,12 @@ class EventsHttpClient:
             wait = interval - (self._monotonic() - last)
             if wait > 0:
                 self._sleep(wait)
-        self._last_request[source_id] = self._monotonic()
+        request_started = self._monotonic()
+        self._last_request[source_id] = request_started
+        deadline = self._settings.fetch_deadline_seconds
+
+        def expired() -> bool:
+            return self._monotonic() - request_started > deadline
 
         started_at = self._clock()
         http_status: int | None = None
@@ -131,6 +162,11 @@ class EventsHttpClient:
             with self._client.stream("GET", url) as response:
                 http_status = response.status_code
                 server_date = response.headers.get("date")
+                if expired():
+                    raise _DeadlineExceededError
+                stream = response.stream
+                assert isinstance(stream, httpx.SyncByteStream)
+                response.stream = _DeadlineStream(stream, expired)
 
                 content_length = response.headers.get("content-length")
                 cap = self._settings.max_response_bytes
@@ -155,6 +191,9 @@ class EventsHttpClient:
                             error = f"redirect not followed (HTTP {http_status})"
                         elif http_status != 200:
                             error = f"HTTP {http_status}"
+        except _DeadlineExceededError:
+            body = None
+            error = f"fetch deadline of {deadline:g} s exceeded"
         except httpx.HTTPError as exc:
             http_status = None
             body = None

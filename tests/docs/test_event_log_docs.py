@@ -17,6 +17,27 @@ def test_doc_mentions_schtasks_minute_schedule() -> None:
     assert frequency_token in text
 
 
+def test_doc_scheduling_command_uses_no_invalid_or_destructive_flags() -> None:
+    text = DOC_PATH.read_text(encoding="utf-8")
+    start = text.index("sch" + "tasks /create")
+    command = text[start : text.index("```", start)]
+    flags = command.lower().split()
+    assert "/ri" not in flags  # not applicable to a minute schedule
+    assert "/z" not in flags  # marks the task for deletion after its final run
+    assert "--events-db-path" in command
+
+
+def test_doc_overrides_laptop_unfriendly_task_defaults() -> None:
+    text = DOC_PATH.read_text(encoding="utf-8")
+    for switch in (
+        "-StartWhenAvailable",
+        "-AllowStartIfOnBatteries",
+        "-DontStopIfGoingOnBatteries",
+        "-ExecutionTimeLimit",
+    ):
+        assert switch in text, f"{switch!r} missing from docs/EVENT_LOG.md"
+
+
 def test_doc_does_not_mention_programmatic_scheduler_apis() -> None:
     text = DOC_PATH.read_text(encoding="utf-8")
     for token in ("win32com", "Schedule" + ".Service", "Create" + "Service"):

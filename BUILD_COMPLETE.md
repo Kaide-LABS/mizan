@@ -58,8 +58,9 @@ on trust from any prior handoff.
 
 ## Known open items (explicitly out of scope, not blockers)
 
-- R11: a per-fetch wall-clock deadline distinct from `httpx.Timeout`, guarding against a slow-drip
-  response holding the DuckDB write lock across a scheduled run. Still open.
+- R11: a per-fetch wall-clock deadline distinct from `httpx.Timeout`. Closed by hand after this
+  build (`fetch_deadline_seconds`, `tests/events/test_deadline.py`). It cannot interrupt
+  trickled response headers; see `docs/EVENT_LOG.md` sections 6 and 9.
 - R3: broader hardening of the append-only guard (case sensitivity, concatenated SQL, scope beyond
   `mizan/events/`) — `status.py`'s own guard test covers only `status.py` itself.
 - No further phase is specified beyond Phase 2. A future phase (e.g. retention/pruning policy, or
