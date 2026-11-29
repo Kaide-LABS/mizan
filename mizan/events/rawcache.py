@@ -11,7 +11,7 @@ from pathlib import Path
 
 from mizan.events.register import SOURCE_IDS
 
-_ALLOWED_EXTS = {"zip", "txt.gz", "xml.gz"}
+_ALLOWED_EXTS = {"zip", "txt.gz", "xml.gz", "json.gz"}
 
 
 class UnsafeCachePathError(ValueError):
@@ -21,7 +21,7 @@ class UnsafeCachePathError(ValueError):
 def safe_raw_path(raw_root: Path, source_id: str, fetch_id: int, ext: str) -> Path:
     """Builds ``<raw_root>/<source_id>/<fetch_id>.<ext>``, validating every component.
 
-    ``source_id`` must be registered, ``ext`` must be one of the three known extensions, and
+    ``source_id`` must be registered, ``ext`` must be one of the known extensions, and
     ``fetch_id`` must be a positive int. The resolved result must lie inside the resolved
     ``raw_root``; otherwise raises ``UnsafeCachePathError``.
     """

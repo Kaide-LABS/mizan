@@ -15,6 +15,7 @@ from mizan.events.collect import collect_once
 from mizan.events.safe_xml import FeedParseError, UnsafeXmlError, parse_feed
 from mizan.events.settings import EventsSettings
 from tests.events.helpers import (
+    DOC_SEARCH_URL,
     FakeClock,
     FakeMonotonic,
     FakeSleep,
@@ -85,6 +86,7 @@ def _assert_only_expected_requests(urls: list[str]) -> None:
         "https://www.sec.gov/news/pressreleases.rss",
         "https://www.ecb.europa.eu/rss/press.html",
         "https://www.eia.gov/rss/todayinenergy.xml",
+        DOC_SEARCH_URL + "?",
     )
     for url in urls:
         assert url.startswith(allowed_prefixes), f"unexpected request: {url}"

@@ -2,23 +2,25 @@
 
 ## 1. Purpose and non-goals
 
-The event log is an append-only, point-in-time record of items from five approved public
+The event log is an append-only, point-in-time record of items from six approved public
 sources: GDELT 2.0 Events 15-minute exports, US Federal Reserve press releases, US SEC press
-releases, European Central Bank press releases, and US EIA "Today in Energy". Each item is
-stored exactly as delivered, together with a local first-seen time and the time of the previous
-successful check for that source, so a later evaluation can tell a late pickup from fresh news.
+releases, European Central Bank press releases, US EIA "Today in Energy", and a crypto query on
+GDELT's article search (§11). Each item is stored as delivered, together with a local first-seen
+time and the time of the previous successful check for that source, so a later evaluation can
+tell a late pickup from fresh news.
 
 This build has **no model, signal, LLM, trading, backtest wiring, or gate change**. It does not
-fetch article pages or any URL found inside an item. It does not use the GDELT DOC API or the
-GDELT mentions/gkg files. It does not backfill past GDELT intervals or past feed items. It does
-not prune or retain-limit stored data. It does not install, create or start any scheduled task,
+fetch article pages or any URL found inside an item. It does not use the GDELT mentions/gkg
+files. It does not backfill GDELT intervals that were never listed to it (late files it did see
+listed are retried, §12) or past feed items. It does not prune or retain-limit stored data. It does not install, create or start any scheduled task,
 service or daemon — `mizan events-collect` is a single pass that exits; scheduling it is the
 operator's job and is documented, not automated, in Phase 2.
 
 ## 2. Source register
 
-All five entries were checked on **2026-11-28**. Every entry's `open_questions` records that
-none of the terms pages read on that date mention AI or model training.
+The first five entries were checked on **2026-11-28**; each of their `open_questions` records
+that none of the terms pages read on that date mention AI or model training. `gdelt_doc` was
+checked on **2026-11-29** and approved by the owner the same day.
 
 | id | fetch URL | terms URL(s) | conditions | check date | open questions |
 |---|---|---|---|---|---|
@@ -27,6 +29,7 @@ none of the terms pages read on that date mention AI or model training.
 | sec | `https://www.sec.gov/news/pressreleases.rss` | `https://www.sec.gov/privacy.htm`, `https://www.sec.gov/os/webmaster-faq` | Government content free to access and reuse; cite the SEC. Declare a user agent. At most 10 requests per second. | 2026-11-28 | No AI/training mention. **UNRESOLVED**: automated-access conflict — the webmaster FAQ allows scripted access with a declared user agent at no more than 10 requests per second, while the privacy page refuses "unclassified" bots. Recorded as unresolved; not decided by this build. |
 | ecb | `https://www.ecb.europa.eu/rss/press.html` | `https://www.ecb.europa.eu/services/disclaimer/html/index.en.html` | Free use if the ECB is cited as source and reproduced accurately, with modifications stated. | 2026-11-28 | No AI/training mention. |
 | eia | `https://www.eia.gov/rss/todayinenergy.xml` | `https://www.eia.gov/about/copyrights_reuse.php` | Use and distribution allowed. Acknowledge EIA with the publication date. Third-party items excluded. | 2026-11-28 | No AI/training mention. |
+| gdelt_doc | `https://api.gdeltproject.org/api/v2/doc/doc` | `https://www.gdeltproject.org/about.html`, `https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/` | As for gdelt: GDELT datasets, unlimited use with citation and a link. | 2026-11-29 | **The terms page covers GDELT datasets and does not name the DOC 2.0 API.** Headlines are written by third-party publishers; their copyright is not addressed. No rate limit is stated on the pages read; the live API asks for at most one request every 5 seconds. |
 
 The in-code source of truth is `mizan/events/register.py`'s `SOURCE_REGISTER`. This table mirrors
 it; if they ever disagree, the code wins and this table is stale and should be corrected.
@@ -35,7 +38,8 @@ it; if they ever disagree, the code wins and this table is stale and should be c
 
 Any later redistribution of stored items must follow each source's own terms:
 
-- **GDELT**: cite the GDELT Project and link to https://www.gdeltproject.org/
+- **GDELT** (both GDELT sources): cite the GDELT Project and link to
+  https://www.gdeltproject.org/
 - **Federal Reserve**: cite the Board of Governors of the Federal Reserve System.
 - **SEC**: cite the SEC.
 - **ECB**: cite as source, reproduce accurately, and state any modifications made.
@@ -50,24 +54,32 @@ separately.
 These are never to be added to the register, for the reasons given:
 
 - **CoinDesk** and **Cointelegraph** — terms prohibit the kind of automated reuse this build does.
-- **Binance announcements** and **UN News** — terms were not read; not approved without that read.
+- **UN News** — terms were not read; not approved without that read.
+- **Binance announcements** — approved by the owner on 2026-11-29 but **not built**. The general
+  terms page read that day says nothing about storing the data, which is an open question and not
+  permission.
 - **Central Bank of Nigeria** and **SEC Nigeria** — no usable feed was found for either.
 - **Agent-Reach** — rejected; not an approved source.
 
-None of these names or their hosts appear anywhere under `mizan/`. The pre-existing
-`mizan/crypto/` candle-ingestion code talks to Binance market-data hosts (`binance.vision`) for
-candle data; that is unrelated, pre-existing, out of scope for this build, and is not the
-rejected "Binance announcements" source.
+None of these is a registered source and none of their hosts is ever requested. Two names appear
+in `mizan/events/gdelt_doc.py` on purpose: CoinDesk and Cointelegraph, as the publishers whose
+search results are discarded, and "binance", as a search word. The pre-existing `mizan/crypto/`
+candle-ingestion code talks to Binance market-data hosts (`binance.vision`); that is unrelated to
+Binance announcements.
 
 ## 5. Storage layout
 
 - **Database file**: `data/events/events.duckdb` by default (`--events-db-path` overrides it).
-  Two append-only tables: `fetch_attempts` (one row per HTTP request) and `event_items` (one row
-  per new revision, `UNIQUE(source_id, item_id, revision)`).
+  Three append-only tables: `fetch_attempts` (one row per HTTP request), `event_items` (one row
+  per new revision, `UNIQUE(source_id, item_id, revision)`) and `fetch_notes` (per-request counts
+  for the article search). A database made before `fetch_notes` existed opens unchanged; the table
+  is added on the next collect pass.
 - **Raw cache**: `<db parent>/raw/<source_id>/<fetch_id>.<ext>` — `zip` for a GDELT export
   (stored exactly as received), `txt.gz` for a GDELT listing, `xml.gz` for a feed body (gzip of
-  the exact bytes). A body is cached whenever it was fully read within the byte cap, including
-  failure and validation-error bodies; an oversized body is not cached.
+  the exact bytes), `json.gz` for an article-search reply. A body is cached whenever it was fully
+  read within the byte cap, including failure and validation-error bodies; an oversized body is not
+  cached. **Exception:** a successful search reply is cached only after excluded publishers'
+  records are removed, and a failed reply that names one is not cached.
 - **Append-only, forever**: there is no `UPDATE` or `DELETE` statement anywhere in
   `mizan/events/store.py`. Nothing is pruned. Disk usage only grows.
 - **Never committed**: both paths are already covered by the repository's existing `data/` and
@@ -139,11 +151,12 @@ mizan events-collect [--events-db-path PATH] [--user-agent TEXT] [--source ID ..
   or LF. Precedence: this option, then the `MIZAN_EVENTS_USER_AGENT` environment variable, then
   the built-in default `mizan-events/<version>`.
 - `--source ID` — repeatable; restricts the pass to the given source id(s) (choices: `gdelt`,
-  `fed`, `sec`, `ecb`, `eia`). Default: all five, in that fixed register order.
+  `fed`, `sec`, `ecb`, `eia`, `gdelt_doc`). Default: all six, in that fixed register order.
 
 One run makes exactly one pass over the selected sources, then exits.
 
-**Exit codes**: `0` if every selected source succeeded; `1` if any source failed, or if the
+**Exit codes**: `0` if every selected source succeeded (a tolerated search rate limit, §11,
+counts as success here); `1` if any source failed, or if the
 User-Agent was invalid, the database could not be opened, or the resolved paths were not
 git-ignored where that check applies. A HALT condition (invalid User-Agent, unopenable database,
 unignored path) prints `HALT: <ErrorName>: <message>` to stderr and makes **zero** HTTP
@@ -160,7 +173,7 @@ The default User-Agent, `mizan-events/<version>`, carries no contact details (no
 address) by design. SEC's own fair-access guidance expects a contact in the User-Agent string for
 automated access; without one, **the SEC feed may return HTTP 403 on every run**. That failure
 is not silent: it appears as `events-collect: FAILED source=sec error=HTTP 403` on stderr, and
-the whole run's exit code becomes non-zero even though the other four sources succeeded. If this
+the whole run's exit code becomes non-zero even though the other sources succeeded. If this
 happens on a schedule, every scheduled run will exit 1, which can mask a real new failure among
 unrelated noise. To avoid it, set a contact-bearing value yourself — for example:
 
@@ -182,15 +195,22 @@ ever reaching a real proxy, but it also means that on a network that requires a 
 the public internet, every fetch will fail with a connection error regardless of the
 environment's proxy configuration. There is no flag to override this in Phase 1.
 
-## 8. Not verified live
+## 8. What has and has not been verified live
 
-**No part of this build's network behaviour has been verified against the real, live sources.**
-All HTTP responses, GDELT listings/zips and feed bodies used in testing are hand-written or
-synthetically constructed fixtures served through `httpx.MockTransport`; the test suite's
-`tests/events/conftest.py` actively fails any attempt at real network I/O (socket connect or a
-real httpx transport). Real-world behaviour — actual response shapes, actual SEC 403 handling,
-actual GDELT file sizes, actual feed update cadence — is unconfirmed until someone runs this
-against the live sources and checks.
+The test suite never touches the network: `tests/events/conftest.py` fails any attempt, and all
+replies are fixtures served through `httpx.MockTransport`.
+
+Seen against the live sources on 2026-11-29, on one laptop and one mobile connection:
+
+- The five original sources collected on schedule. The SEC feed accepted the default User-Agent.
+- GDELT listed export files that returned HTTP 404 and were published later.
+- The article search took 13 to 23 seconds to answer, often replied HTTP 429, returned
+  "Timespan is too short." for a 15-minute window, and showed results about 50 minutes after
+  their `seendate`.
+
+Not verified live: the search's reply for a query with no results; whether a busy day exceeds 250
+results in three hours; how often rate limiting occurs over longer periods; recovery after the
+laptop sleeps.
 
 ## 9. Staleness semantics, `events-status` and scheduling (Phase 2)
 
@@ -236,7 +256,8 @@ line, or per-item listing — this is a fixed invariant, not something any flag 
 reorder. After that, for every registered source it prints: the item count (every revision row,
 not distinct items — stated inline so it is not misread as a distinct-item count), the last
 successful fetch time and byte count (or `never`), the trailing gap to now in seconds, any GDELT
-gaps, recent failures, and the window-seconds distribution.
+gaps, recent failures, and the window-seconds distribution. It also prints late GDELT files and
+their items (§12), and for the article search the excluded and cut-off counts (§11).
 
 `events-status` makes no HTTP request and never writes to the database — it opens the store
 `read_only=True`.
@@ -330,3 +351,69 @@ already implemented the corrected logic, but Phase 1 itself did not add the fixt
 correction required. Phase 2's Part A (`tests/fixtures/events/eia_shared_link.xml`,
 `eia_latin1.xml`, `fed_bom.xml` and `tests/events/test_identity_collisions.py`) closes that gap,
 so a future reader does not need to rediscover it from git history.
+
+## 11. Article search (`gdelt_doc`)
+
+One request per pass to GDELT's DOC 2.0 article search, in article-list mode, newest first, at
+most 250 records. Only the search reply is read; no article URL is ever requested.
+
+**Query** (a fixed constant in `mizan/events/gdelt_doc.py`):
+
+```
+(bitcoin OR litecoin OR ethereum OR solana OR cardano OR algorand OR XRP OR cryptocurrency OR crypto OR stablecoin OR binance)
+```
+
+Token names that are ordinary English words are left out because they would mostly match other
+news: AVAX (avalanche), DOT (polkadot), NEAR, ATOM (cosmos), XLM (stellar), LINK (chainlink, as in
+chain-link fence). BCH is covered by "bitcoin". No language filter is applied. Expect some
+off-topic results.
+
+**Excluded publishers**: records from `coindesk.com` and `cointelegraph.com`, including
+subdomains, are dropped before storage and counted per request.
+
+**Items**: identity is the article URL; the content is the returned record re-serialised with
+sorted keys; `publisher_timestamp` is GDELT's `seendate` as delivered. A changed record for the
+same URL is a new revision.
+
+**Window**: from three hours before the last successful search to now, never more than 24 hours.
+The overlap is wide because results appear well after GDELT first sees an article.
+
+**Reading the availability window for search items**: it says when an article became visible in
+search results, **not** when the news broke. Compare `publisher_timestamp` as well before treating
+an item as fresh. After an outage longer than 24 hours, articles from the uncovered time are lost.
+
+**Damaged replies**: a byte-order mark, undecodable bytes, control characters and stray
+backslashes are tolerated; records without a URL are skipped and counted. A reply that still
+cannot be read is a failed attempt; the window then stays where it was until a later reply reads,
+or until the bad article is more than 24 hours old.
+
+**Cut-off replies**: a reply with 250 records is flagged `truncated`. Older matches in that window
+may be missing, so such a reply does not count as a successful check: later items keep the window
+that started at the last complete one. The window is not split automatically. Because the window
+is never shorter than three hours, a query averaging more than about 83 matches an hour would be
+cut off on **every** pass; watch `truncated_fetches` in `events-status`.
+
+**Rate limits**: a HTTP 429 is recorded as a failed attempt and not retried in the same pass. It
+does not make the run fail if a search succeeded in the previous six hours, since the next window
+covers the gap. Otherwise the run exits `1`.
+
+## 12. Late GDELT export files
+
+GDELT sometimes lists an export file before it can be downloaded.
+
+- Every pass retries files this collector saw listed and has never collected, including one whose
+  download was interrupted: at most 3 per pass, longest-waiting first, only within 24 hours of the
+  first listing, and no new retry starts more than 90 seconds into the GDELT pass. The listed size and MD5 are
+  taken from the cached listing and checked. File names are never guessed and the master file list
+  is not read.
+- A file collected on a later pass than the one that first listed it is recorded with
+  `request_kind = 'gdelt_export_late'`. **That is the late marker**: join `event_items.fetch_id`
+  to `fetch_attempts.fetch_id`.
+- Its `first_seen_at` is when it was really collected. Its `previous_success_at` is the last
+  successful check **before it was first listed**, so the window is not understated.
+- A retry does not count as a check, and a retry that fails again does not fail the run.
+- Nothing is stored if the clock reads earlier than the file's first listing or than any success
+  already recorded for the source. The reverse also follows: if the clock was ever set ahead
+  while a success was recorded, that source stores nothing until real time passes it.
+- A file still listed as newest on the next pass is handled by the ordinary request, marked late,
+  and counts as a check.

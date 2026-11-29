@@ -28,7 +28,7 @@ from mizan.events.clock import (
 from mizan.events.register import get_source
 from mizan.events.settings import EventsSettings
 
-# Matches only a validated GDELT 2.0 export-file path, never mentions/gkg or the DOC API.
+# Matches only a validated GDELT 2.0 export-file path, never mentions/gkg.
 _GDELT_EXPORT_PATH_RE = re.compile(r"^/gdeltv2/\d{14}\.export\.CSV\.zip$")
 
 
@@ -124,7 +124,10 @@ class EventsHttpClient:
         # Beyond scheme/host, restrict exactly what may be requested per source (R2): an rss
         # source may only ever request its own registered fetch_url (never an item link, even
         # on the same host); a gdelt source may request its listing fetch_url or a URL matching
-        # the validated export-file path (never mentions/gkg or the DOC API).
+        # the validated export-file path (never mentions/gkg); the article search may only add a
+        # query string to its fetch_url.
+        if entry.kind == "gdelt_doc" and url.split("?", 1)[0] != entry.fetch_url:
+            raise DisallowedUrlError(f"url {url!r} is not a search on {entry.fetch_url!r}")
         if entry.kind == "rss" and url != entry.fetch_url:
             raise DisallowedUrlError(
                 f"url {url!r} is not the registered fetch_url for source {source_id!r}"
@@ -158,8 +161,12 @@ class EventsHttpClient:
         body: bytes | None = None
         error: str | None = None
 
+        timeout = httpx.Timeout(
+            entry.request_timeout_seconds or self._settings.request_timeout_seconds
+        )
+
         try:
-            with self._client.stream("GET", url) as response:
+            with self._client.stream("GET", url, timeout=timeout) as response:
                 http_status = response.status_code
                 server_date = response.headers.get("date")
                 if expired():

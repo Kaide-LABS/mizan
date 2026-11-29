@@ -21,7 +21,7 @@ Institutions have the information, the speed and the protection that ordinary pe
 - **Fee-aware backtest.** Equal-weight, long-only, periodically rebalanced baseline. Fees and slippage apply to every trade and can never be zero.
 - **Signal seam.** `mizan/signal/` defines the contract a signal adapter must meet (provenance and licence, and either a calibrated probability or an explicit abstention) and the gate it must pass before use. See [docs/crypto/VALIDATION_GATE.md](docs/crypto/VALIDATION_GATE.md).
 - **One command, one report.** `mizan crypto-pipeline` fetches, screens, backtests and writes a self-contained HTML report, including a survivorship-bias warning and an exchange-custody caveat.
-- **Event log.** `mizan events-collect` / `mizan events-status` record world and policy events from five approved public sources (GDELT, Fed, SEC, ECB, EIA) point-in-time, append-only. See [docs/EVENT_LOG.md](docs/EVENT_LOG.md). It feeds no signal or trade yet.
+- **Event log.** `mizan events-collect` / `mizan events-status` record world, policy and crypto news from six approved public sources (GDELT events, Fed, SEC, ECB, EIA, and a GDELT crypto article search) point-in-time, append-only. See [docs/EVENT_LOG.md](docs/EVENT_LOG.md). It feeds no signal or trade yet.
 
 ## Run it
 

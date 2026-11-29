@@ -1,8 +1,8 @@
 """The event-log source register: the only source of truth for what may be fetched.
 
 Implements PHASE_1_SPEC.md "mizan/events/register.py". A source id not listed here can never be
-fetched (AC 3). Exactly five sources are registered, in the fixed order used for every collect
-pass: gdelt, fed, sec, ecb, eia.
+fetched (AC 3). Exactly six sources are registered, in the fixed order used for every collect
+pass: gdelt, fed, sec, ecb, eia, gdelt_doc.
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ from typing import Literal
 
 from mizan.core.base import MizanBaseModel
 
-SourceKind = Literal["gdelt_export", "rss"]
+SourceKind = Literal["gdelt_export", "gdelt_doc", "rss"]
 
 
 class SourceEntry(MizanBaseModel):
@@ -29,6 +29,8 @@ class SourceEntry(MizanBaseModel):
     attribution: str
     check_date: date
     open_questions: tuple[str, ...]
+    #: Per-operation timeout for a slow source; ``None`` uses the settings default.
+    request_timeout_seconds: float | None = None
 
 
 _CHECK_DATE = date(2026, 11, 28)
@@ -123,6 +125,33 @@ SOURCE_REGISTER: tuple[SourceEntry, ...] = (
         attribution="Acknowledge EIA with the publication date.",
         check_date=_CHECK_DATE,
         open_questions=(_AI_NOTE,),
+    ),
+    SourceEntry(
+        source_id="gdelt_doc",
+        name="GDELT article search (DOC 2.0 API), crypto query",
+        kind="gdelt_doc",
+        fetch_url="https://api.gdeltproject.org/api/v2/doc/doc",
+        allowed_hosts=("api.gdeltproject.org",),
+        min_request_interval_seconds=5.0,
+        request_timeout_seconds=45.0,
+        terms_urls=(
+            "https://www.gdeltproject.org/about.html",
+            "https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/",
+        ),
+        conditions=(
+            "GDELT datasets: unlimited use for academic, commercial or governmental use; "
+            "redistribution allowed. Must cite the GDELT Project and link to "
+            "https://www.gdeltproject.org/"
+        ),
+        attribution="Cite the GDELT Project and link to https://www.gdeltproject.org/",
+        check_date=date(2026, 11, 29),
+        open_questions=(
+            "The terms page covers GDELT datasets and does not name the DOC 2.0 API.",
+            "Replies carry headlines written by third-party publishers; their copyright is "
+            "not addressed.",
+            "The pages read on 2026-11-29 state no rate limit; the live API asks for at most "
+            "one request every 5 seconds.",
+        ),
     ),
 )
 

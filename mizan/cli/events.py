@@ -154,8 +154,15 @@ def run_collect(
 
     ok_count = 0
     failed_count = 0
+    limited_count = 0
     for outcome in report.outcomes:
-        if outcome.ok:
+        if outcome.rate_limited:
+            limited_count += 1
+            print(
+                f"events-collect: {outcome.source_id} rate-limited, recorded; "
+                "a later run covers the gap"
+            )
+        elif outcome.ok:
             ok_count += 1
             print(f"events-collect: {outcome.source_id} ok new_rows={outcome.new_rows}")
         else:
@@ -165,7 +172,8 @@ def run_collect(
                 file=sys.stderr,
             )
 
-    print(f"events-collect: done ok={ok_count} failed={failed_count}")
+    limited = f" rate_limited={limited_count}" if limited_count else ""
+    print(f"events-collect: done ok={ok_count} failed={failed_count}{limited}")
     return 0 if report.all_ok else 1
 
 

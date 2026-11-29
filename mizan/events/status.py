@@ -16,7 +16,7 @@ from mizan.core.base import MizanBaseModel
 from mizan.events.clock import Clock, system_clock
 from mizan.events.register import SOURCE_REGISTER
 from mizan.events.settings import EventsSettings
-from mizan.events.store import EventStore
+from mizan.events.store import LATE_EXPORT_KIND, EventStore
 
 _GDELT_INTERVAL_FORMAT = "%Y%m%d%H%M%S"
 _GDELT_GAP_SECONDS = 15 * 60
@@ -62,6 +62,11 @@ class SourceStatus(MizanBaseModel):
     trailing_gap_seconds: float | None
     window_seconds: WindowStats | None
     gdelt_interval_warning: str | None = None
+    late_fetch_count: int = 0
+    late_item_count: int = 0
+    excluded_record_count: int = 0
+    truncated_fetch_count: int = 0
+    unusable_record_count: int = 0
 
 
 class EventsStatusReport(MizanBaseModel):
@@ -121,8 +126,9 @@ def _recent_failures(
 def _gdelt_gaps(store: EventStore, source_id: str) -> tuple[tuple[GdeltGap, ...], str | None]:
     rows = store._con.execute(
         "SELECT DISTINCT gdelt_interval FROM fetch_attempts "
-        "WHERE source_id = ? AND is_source_success AND gdelt_interval IS NOT NULL",
-        [source_id],
+        "WHERE source_id = ? AND (is_source_success OR "
+        "(request_kind = ? AND outcome = 'success')) AND gdelt_interval IS NOT NULL",
+        [source_id, LATE_EXPORT_KIND],
     ).fetchall()
     intervals: list[str] = [r[0] for r in rows]
     parsed: list[tuple[str, datetime]] = []
@@ -145,6 +151,35 @@ def _gdelt_gaps(store: EventStore, source_id: str) -> tuple[tuple[GdeltGap, ...]
                 GdeltGap(missing_from=prev_str, missing_to=next_str, missing_count=missing)
             )
     return tuple(gaps), warning
+
+
+def _late_counts(store: EventStore, source_id: str) -> tuple[int, int]:
+    row = store._con.execute(
+        "SELECT count(DISTINCT f.fetch_id), count(i.row_id) FROM fetch_attempts f "
+        "LEFT JOIN event_items i ON i.fetch_id = f.fetch_id "
+        "WHERE f.source_id = ? AND f.request_kind = ? AND f.outcome = 'success'",
+        [source_id, LATE_EXPORT_KIND],
+    ).fetchone()
+    assert row is not None
+    return int(row[0]), int(row[1])
+
+
+def _note_total(store: EventStore, source_id: str, note: str) -> int:
+    # A database written before this table existed is opened read-only, so it may be absent.
+    table = store._con.execute(
+        "SELECT count(*) FROM information_schema.tables WHERE table_name = 'fetch_notes'"
+    ).fetchone()
+    assert table is not None
+    if not table[0]:
+        return 0
+    row = store._con.execute(
+        "SELECT coalesce(sum(n.value), 0) FROM fetch_notes n "
+        "JOIN fetch_attempts f ON f.fetch_id = n.fetch_id "
+        "WHERE f.source_id = ? AND n.note = ?",
+        [source_id, note],
+    ).fetchone()
+    assert row is not None
+    return int(row[0])
 
 
 def _window_stats(store: EventStore, source_id: str) -> WindowStats | None:
@@ -191,6 +226,7 @@ def compute_status(
             (now_naive - last_success_at).total_seconds() if last_success_at is not None else None
         )
         window_seconds = _window_stats(store, entry.source_id)
+        late_fetches, late_items = _late_counts(store, entry.source_id)
         sources.append(
             SourceStatus(
                 source_id=entry.source_id,
@@ -202,6 +238,13 @@ def compute_status(
                 trailing_gap_seconds=trailing_gap_seconds,
                 window_seconds=window_seconds,
                 gdelt_interval_warning=gdelt_warning,
+                late_fetch_count=late_fetches,
+                late_item_count=late_items,
+                excluded_record_count=_note_total(
+                    store, entry.source_id, "excluded_publisher_records"
+                ),
+                truncated_fetch_count=_note_total(store, entry.source_id, "truncated"),
+                unusable_record_count=_note_total(store, entry.source_id, "unusable_records"),
             )
         )
     return EventsStatusReport(
@@ -239,6 +282,16 @@ def format_status(
             lines.append(
                 f"gdelt_gap missing_from={gap.missing_from} missing_to={gap.missing_to} "
                 f"missing_count={gap.missing_count}"
+            )
+        if source.late_fetch_count:
+            lines.append(
+                f"late_fetches={source.late_fetch_count} late_items={source.late_item_count}"
+            )
+        if source.source_id == "gdelt_doc":
+            lines.append(
+                f"excluded_publisher_records={source.excluded_record_count} "
+                f"truncated_fetches={source.truncated_fetch_count} "
+                f"unusable_records={source.unusable_record_count}"
             )
         if source.recent_failures:
             lines.append(f"recent_failures={len(source.recent_failures)}")

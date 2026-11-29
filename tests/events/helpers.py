@@ -10,6 +10,7 @@ from io import BytesIO
 import httpx
 
 GDELT_HOST = "data.gdeltproject.org"
+DOC_SEARCH_URL = "https://api.gdeltproject.org/api/v2/doc/doc"
 
 
 class Router:
@@ -22,6 +23,8 @@ class Router:
     def __init__(self) -> None:
         self.responses: dict[str, httpx.Response] = {}
         self.raises: dict[str, Exception] = {}
+        #: Replies for URLs whose query string varies, keyed by the URL without it.
+        self.by_path: dict[str, httpx.Response] = {}
         self.requests: list[httpx.Request] = []
 
     def set_response(
@@ -42,6 +45,8 @@ class Router:
         url = str(request.url)
         if url in self.raises:
             raise self.raises[url]
+        if url.split("?", 1)[0] in self.by_path:
+            return self.by_path[url.split("?", 1)[0]]
         if url not in self.responses:
             raise AssertionError(f"Router has no response configured for {url}")
         return self.responses[url]
@@ -155,7 +160,7 @@ def full_router(
     ecb_body: bytes,
     eia_body: bytes,
 ) -> Router:
-    """Serves all five sources from fixtures, at their registered fetch URLs."""
+    """Serves every source: five from fixtures, and an article search with no results."""
     router = Router()
     router.set_response(
         "https://data.gdeltproject.org/gdeltv2/lastupdate.txt", content=gdelt_listing
@@ -167,4 +172,5 @@ def full_router(
     router.set_response("https://www.sec.gov/news/pressreleases.rss", content=sec_body)
     router.set_response("https://www.ecb.europa.eu/rss/press.html", content=ecb_body)
     router.set_response("https://www.eia.gov/rss/todayinenergy.xml", content=eia_body)
+    router.by_path[DOC_SEARCH_URL] = httpx.Response(200, content=b"{}")
     return router

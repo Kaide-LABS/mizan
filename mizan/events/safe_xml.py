@@ -72,7 +72,8 @@ def _base_identity(record: _RawRecord) -> str | None:
     return None
 
 
-def _finalize_identifier(identifier: str) -> str:
+def finalize_identifier(identifier: str) -> str:
+    """Replaces an over-long identifier with its digest."""
     if len(identifier) > _MAX_IDENTIFIER_LENGTH:
         digest = hashlib.sha256(identifier.encode("utf-8", errors="surrogateescape")).hexdigest()
         return f"sha256:{digest}"
@@ -171,7 +172,7 @@ def parse_feed(body: bytes, *, max_depth: int = 64) -> list[ParsedItem]:
 
     ordered: list[tuple[int, ParsedItem]] = []
     for record in unidentified:
-        item_id = _finalize_identifier(f"sha256:{record.content_hash}")
+        item_id = finalize_identifier(f"sha256:{record.content_hash}")
         ordered.append(
             (
                 record.order,
@@ -188,7 +189,7 @@ def parse_feed(body: bytes, *, max_depth: int = 64) -> list[ParsedItem]:
         collides = len(group) > 1 and len(distinct_hashes) > 1
         for record in group:
             item_id = f"{base}#{record.content_hash}" if collides else base
-            item_id = _finalize_identifier(item_id)
+            item_id = finalize_identifier(item_id)
             ordered.append(
                 (
                     record.order,

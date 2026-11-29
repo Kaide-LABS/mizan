@@ -60,6 +60,17 @@ class EventsSettings(MizanBaseModel):
     request_timeout_seconds: float = 15.0
     fetch_deadline_seconds: float = 60.0
     max_xml_depth: int = 64
+    #: Late GDELT export files: retries per pass, and how long after first listing.
+    gdelt_retry_max_per_pass: int = 3
+    gdelt_retry_max_age_seconds: float = 86_400.0
+    #: No new retry starts this long after the GDELT pass began, so a slow network cannot
+    #: push the whole run past the scheduled task's time limit.
+    gdelt_retry_time_budget_seconds: float = 90.0
+    #: Article search: window overlap between passes, and the longest catch-up window.
+    gdelt_doc_overlap_seconds: float = 10_800.0
+    gdelt_doc_max_lookback_seconds: float = 86_400.0
+    #: A rate-limited search does not fail the pass if one succeeded this recently.
+    gdelt_doc_rate_limit_grace_seconds: float = 21_600.0
 
     @property
     def raw_root(self) -> Path:

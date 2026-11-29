@@ -73,7 +73,7 @@ def test_env_var_user_agent_used_when_no_cli_option(tmp_path: Path) -> None:
         assert request.headers["user-agent"] == "env-agent/2"
 
 
-def test_all_success_run_returns_zero_and_lists_five_ok_lines(
+def test_all_success_run_returns_zero_and_lists_an_ok_line_per_source(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     router, args = _full_router_and_args(tmp_path, [])
@@ -86,7 +86,7 @@ def test_all_success_run_returns_zero_and_lists_five_ok_lines(
     assert exit_code == 0
     out = capsys.readouterr().out
     ok_lines = [line for line in out.splitlines() if "ok new_rows=" in line]
-    assert len(ok_lines) == 5
+    assert len(ok_lines) == 6
 
 
 def test_newline_in_user_agent_halts_with_exit_one(tmp_path: Path) -> None:

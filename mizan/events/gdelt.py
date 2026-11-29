@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import re
 import zipfile
+import zlib
 from io import BytesIO
 
 from mizan.core.base import MizanBaseModel
@@ -155,6 +156,9 @@ def extract_export_csv(body: bytes, *, max_decompressed_bytes: int) -> bytes:
             return b"".join(chunks)
     except zipfile.BadZipFile as exc:
         raise GdeltError(f"BadZipFile: {exc}") from exc
+    except (zlib.error, EOFError, NotImplementedError) as exc:
+        # A damaged or unsupported member must be a recorded failure, not an escaped error.
+        raise GdeltError(f"{type(exc).__name__}: {exc}") from exc
 
 
 def parse_export_rows(csv_bytes: bytes) -> list[ParsedItem]:

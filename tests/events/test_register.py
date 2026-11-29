@@ -7,15 +7,16 @@ from datetime import date
 from mizan.events.register import SOURCE_IDS, SOURCE_REGISTER, UnregisteredSourceError, get_source
 
 
-def test_exactly_five_entries_in_order() -> None:
-    assert SOURCE_IDS == ("gdelt", "fed", "sec", "ecb", "eia")
+def test_exactly_six_entries_in_order() -> None:
+    assert SOURCE_IDS == ("gdelt", "fed", "sec", "ecb", "eia", "gdelt_doc")
 
 
 def test_every_entry_has_required_fields() -> None:
     for entry in SOURCE_REGISTER:
         assert entry.terms_urls
         assert entry.conditions
-        assert entry.check_date == date(2026, 11, 28)
+        expected = date(2026, 11, 29 if entry.source_id == "gdelt_doc" else 28)
+        assert entry.check_date == expected
         assert entry.open_questions
 
 

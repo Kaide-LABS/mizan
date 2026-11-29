@@ -28,6 +28,10 @@ BINANCE_ALLOWLIST_FILES = {
 }
 
 _REJECTED_TOKENS = ("coindesk", "cointelegraph", "un.org", "cbn.gov.ng", "sec.gov.ng")
+# The article search names two rejected publishers only to exclude them, and searches for the
+# word "binance"; neither is a source.
+_SEARCH_MODULE = MIZAN_DIR / "events" / "gdelt_doc.py"
+_EXCLUSION_TOKENS = ("coindesk", "cointelegraph")
 _AGENT_REACH_TOKEN = "agent" + "-" + "reach"
 
 
@@ -39,13 +43,19 @@ def test_rejected_source_tokens_absent_from_mizan() -> None:
     for path in _all_mizan_py_files():
         text = path.read_text(encoding="utf-8", errors="replace").lower()
         for token in _REJECTED_TOKENS:
+            if path == _SEARCH_MODULE and token in _EXCLUSION_TOKENS:
+                continue
             assert token not in text, f"{token!r} found in {path}"
         assert _AGENT_REACH_TOKEN not in text, f"agent-reach found in {path}"
 
 
 def test_binance_only_appears_under_mizan_crypto() -> None:
     for path in _all_mizan_py_files():
-        if BINANCE_ALLOWLIST_DIR in path.parents or path in BINANCE_ALLOWLIST_FILES:
+        if (
+            BINANCE_ALLOWLIST_DIR in path.parents
+            or path in BINANCE_ALLOWLIST_FILES
+            or path == _SEARCH_MODULE
+        ):
             continue
         text = path.read_text(encoding="utf-8", errors="replace").lower()
         assert "binance" not in text, f"'binance' found outside mizan/crypto/: {path}"
@@ -65,10 +75,13 @@ def test_no_register_field_contains_a_rejected_token() -> None:
             assert token not in blob
 
 
-def test_doc_api_host_absent_from_mizan() -> None:
+def test_doc_api_host_appears_only_in_the_register() -> None:
     # Built by concatenation so the literal host never appears in this test file either.
     doc_api_host = "api" + "." + "gdeltproject" + "." + "org"
+    register = MIZAN_DIR / "events" / "register.py"
     for path in _all_mizan_py_files():
+        if path == register:
+            continue
         text = path.read_text(encoding="utf-8", errors="replace")
         assert doc_api_host not in text, f"{doc_api_host!r} found in {path}"
 
@@ -153,6 +166,10 @@ def test_register_values_match_the_spec_table() -> None:
         "sec": ("https://www.sec.gov/news/pressreleases.rss", ("www.sec.gov",)),
         "ecb": ("https://www.ecb.europa.eu/rss/press.html", ("www.ecb.europa.eu",)),
         "eia": ("https://www.eia.gov/rss/todayinenergy.xml", ("www.eia.gov",)),
+        "gdelt_doc": (
+            "https://api." + "gdeltproject.org/api/v2/doc/doc",
+            ("api." + "gdeltproject.org",),
+        ),
     }
     by_id = {entry.source_id: entry for entry in SOURCE_REGISTER}
     for source_id, (fetch_url, allowed_hosts) in expected.items():
