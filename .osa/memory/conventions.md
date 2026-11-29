@@ -26,3 +26,9 @@ Stack, tools and conventions this project uses. One fact per line.
 - Constraint: All tests must run offline; the builder has no network access. _(run ea416c34, 2026-11-28)_
 - Constraint: Forecaster construction must never import torch or timesfm. _(run ea416c34, 2026-11-28)_
 - Constraint: Keep the pinned Apache-2.0 checkpoint google/timesfm-2.5-200m-pytorch. _(run ea416c34, 2026-11-28)_
+- Technologies/libraries this project documents and relies on: GDELT 2.0 Event Database, Federal Reserve RSS feeds, SEC RSS feeds and webmaster FAQ, ECB RSS feeds, EIA RSS feeds, httpx, DuckDB Python API, Python xml.etree.ElementTree / xml.parsers.expat, defusedxml, Python... _(run 49103a8f, 2026-11-29)_
+- Constraint: Python 3.11+, the existing Mizan package layout and conventions; Pydantic models via MizanBaseModel where the repo uses them. _(run 49103a8f, 2026-11-29)_
+- Constraint: CLI uses stdlib argparse: a new module (e.g. mizan/cli/events.py) registered in mizan/cli/main.py through an add_subparser function, matching mizan/cli/gate.py. _(run 49103a8f, 2026-11-29)_
+- Constraint: HTTP uses httpx (already pinned at 0.28.1). No new HTTP library. _(run 49103a8f, 2026-11-29)_
+- Constraint: Storage is a separate DuckDB file (duckdb 1.5.5 is already pinned) plus a raw cache under data/, both git-ignored. Fetched content must never be committed. _(run 49103a8f, 2026-11-29)_
+- Constraint: Exactly five approved sources; register entries dated 2026-11-28; required attribution text for GDELT (cite and link), the Fed Board, the SEC, the ECB (cite, reproduce accurately, state modifications) and the EIA (acknowledge with publication date). _(run 49103a8f, 2026-11-29)_

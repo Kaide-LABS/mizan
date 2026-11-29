@@ -36,3 +36,11 @@ What went wrong in past runs and what resolved it. One fact per line.
 - Phase 1 did not complete: The executor turn (claude-code) ended without writing its hand-over record at <path> This usually means the agent stopped to wait on a command it had started in the background; a headless session ends when the agent's turn ends. Check that the... _(run ea416c34, 2026-11-28)_
 - Unconfirmed research claim (do not rely on it): huggingface_hub current stable is 2.5.0 (2026-11-26) with a breaking httpx2 migration at 2.0.0 (2026-09-24). _(run ea416c34, 2026-11-28)_
 - Phase 1 did not complete: claude-code: The AI provider took too long to answer and was stopped. _(run ea416c34, 2026-11-28)_
+- Phase 2 needed 1 retry(ies) after a continuity failure, then passed _(run 49103a8f, 2026-11-29)_
+- The final check could not be carried out: opencode-cli: The AI provider took too long to answer and was stopped. _(run 49103a8f, 2026-11-29)_
+- Unconfirmed research claim (do not rely on it): Expat 2.4.1 and newer is not vulnerable to billion laughs / quadratic blowup _(run 49103a8f, 2026-11-29)_
+- Unconfirmed research claim (do not rely on it): Do not add defusedxml; stdlib ElementTree already covers the RSS threat model regardless of Expat version _(run 49103a8f, 2026-11-29)_
+- Unconfirmed research claim (do not rely on it): Enforce the decompressed-size limit by reading ZipInfo.file_size up front (zipfile section) _(run 49103a8f, 2026-11-29)_
+- Unconfirmed research claim (do not rely on it): CPython PR #156003 (bounded non-DEFLATE decompression) was backported to 3.10–3.15 on 2026-08-24 _(run 49103a8f, 2026-11-29)_
+- Unconfirmed research claim (do not rely on it): GDELT export zips are standard DEFLATE-compressed _(run 49103a8f, 2026-11-29)_
+- Research item docs-duckdb-python-api failed: Field "pitfalls" contains [uncertain] but is not listed in the "uncertain" array. _(run 49103a8f, 2026-11-29)_
