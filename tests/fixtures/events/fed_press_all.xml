@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Federal Reserve Press Releases</title>
+    <link>https://www.federalreserve.gov/feeds/press_all.xml</link>
+    <description>Federal Reserve press releases</description>
+    <item>
+      <title>Federal Reserve issues FOMC statement</title>
+      <link>https://www.federalreserve.gov/newsevents/pressreleases/monetary20261128a.htm</link>
+      <guid isPermaLink="false"><![CDATA[https://www.federalreserve.gov/newsevents/pressreleases/monetary20261128a.htm]]></guid>
+      <pubDate>Fri, 28 Nov 2026 14:00:00 -0500</pubDate>
+      <description><![CDATA[The Federal Open Market Committee decided to maintain the target range.]]></description>
+    </item>
+    <item>
+      <title>Federal Reserve Board announces approval</title>
+      <link>https://www.federalreserve.gov/newsevents/pressreleases/orders20261127a.htm</link>
+      <guid isPermaLink="false"><![CDATA[https://www.federalreserve.gov/newsevents/pressreleases/orders20261127a.htm]]></guid>
+      <pubDate>Thu, 27 Nov 2026 10:30:00 -0500</pubDate>
+      <description><![CDATA[The Federal Reserve Board announced its approval of an application.]]></description>
+    </item>
+  </channel>
+</rss>

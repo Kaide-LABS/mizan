@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>European Central Bank Press Releases</title>
+    <link>https://www.ecb.europa.eu/rss/press.html</link>
+    <description>ECB press releases</description>
+    <item>
+      <title>ECB monetary policy decisions</title>
+      <link>https://www.ecb.europa.eu/press/pr/date/2026/html/ecb.mp261128.en.html</link>
+      <guid>https://www.ecb.europa.eu/press/pr/date/2026/html/ecb.mp261128.en.html</guid>
+      <pubDate>Fri, 28 Nov 2026 13:45:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>ECB publishes economic bulletin</title>
+      <link>https://www.ecb.europa.eu/press/pr/date/2026/html/ecb.pr261127.en.html</link>
+      <guid>https://www.ecb.europa.eu/press/pr/date/2026/html/ecb.pr261127.en.html</guid>
+      <pubDate>Thu, 27 Nov 2026 09:00:00 GMT</pubDate>
+    </item>
+  </channel>
+</rss>

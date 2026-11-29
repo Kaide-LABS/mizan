@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Sample Atom Feed</title>
+  <link href="https://example.test/atom.xml" rel="self"/>
+  <entry>
+    <title>First entry</title>
+    <id>urn:uuid:11111111-1111-1111-1111-111111111111</id>
+    <link href="https://example.test/entries/1" rel="alternate"/>
+    <updated>2026-11-28T12:00:00Z</updated>
+  </entry>
+  <entry>
+    <title>Second entry</title>
+    <id>urn:uuid:22222222-2222-2222-2222-222222222222</id>
+    <link href="https://example.test/entries/2" rel="alternate"/>
+    <updated>2026-11-27T08:00:00Z</updated>
+  </entry>
+</feed>

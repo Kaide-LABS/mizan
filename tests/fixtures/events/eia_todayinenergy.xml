@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Today in Energy</title>
+    <link>https://www.eia.gov/todayinenergy/</link>
+    <description>EIA Today in Energy</description>
+    <item>
+      <title>U.S. crude oil production reaches new high</title>
+      <link>/todayinenergy/detail.php?id=68501</link>
+      <description>U.S. crude oil production reached a new high in 2026.</description>
+    </item>
+    <item>
+      <title>Natural gas prices rise in winter months</title>
+      <link>/todayinenergy/detail.php?id=68500</link>
+    </item>
+  </channel>
+</rss>

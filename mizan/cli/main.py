@@ -11,6 +11,7 @@ from collections.abc import Callable, Sequence
 
 from mizan.cli import backtest as backtest_cli
 from mizan.cli import crypto as crypto_cli
+from mizan.cli import events as events_cli
 from mizan.cli import gate as gate_cli
 from mizan.cli import ingest as ingest_cli
 from mizan.cli import normalize as normalize_cli
@@ -30,7 +31,7 @@ def build_parser() -> argparse.ArgumentParser:
     (`mizan.cli.report.add_subparser`), completing the `ingest | screen | backtest | report` verb
     set (PHASE_7_SPEC.md §1). Later phases each add one line here for their verb — this file is
     the one place later phases touch in `mizan/cli/`, per PHASE_2_SPEC.md §1's additive-extension
-    note.
+    note. The event-log build adds `events-collect` (`mizan.cli.events.add_subparser`).
     """
     parser = argparse.ArgumentParser(
         prog="mizan", description="Mizan halal-constrained research sandbox."
@@ -43,6 +44,7 @@ def build_parser() -> argparse.ArgumentParser:
     report_cli.add_subparser(subparsers)
     crypto_cli.add_subparser(subparsers)
     gate_cli.add_subparser(subparsers)
+    events_cli.add_subparser(subparsers)
     return parser
 
 
