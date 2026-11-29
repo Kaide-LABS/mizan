@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<rss version="2.0">
+  <channel>
+    <title>Today in Energy</title>
+    <link>https://www.eia.gov/todayinenergy/</link>
+    <description>EIA Today in Energy</description>
+    <item>
+      <title>Natural gas prices — winter outlook</title>
+      <link>https://www.eia.gov/todayinenergy/detail.php?id=68600</link>
+      <description>Natural gas prices rose — winter demand outlook revised upward.</description>
+    </item>
+  </channel>
+</rss>

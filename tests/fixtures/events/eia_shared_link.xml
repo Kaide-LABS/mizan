@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Today in Energy</title>
+    <link>https://www.eia.gov/todayinenergy/</link>
+    <description>EIA Today in Energy</description>
+    <item>
+      <title>U.S. crude oil production reaches new high</title>
+      <link>https://www.eia.gov/todayinenergy/detail.php?id=68504</link>
+      <description>U.S. crude oil production reached a new high in 2026.</description>
+    </item>
+    <item>
+      <title>Natural gas prices rise in winter months</title>
+      <link>https://www.eia.gov/todayinenergy/detail.php?id=68504</link>
+      <description>Natural gas prices rose sharply in the winter months of 2026.</description>
+    </item>
+    <item>
+      <title>Electricity demand steady in the Midwest</title>
+      <link>https://www.eia.gov/todayinenergy/detail.php?id=68505</link>
+      <pubDate>Fri, 28 Nov 2026 09:00:00 -0500</pubDate>
+      <description>Electricity demand held steady across the Midwest region.</description>
+    </item>
+    <item>
+      <title>Coal inventories drop at utilities</title>
+      <link>https://www.eia.gov/todayinenergy/detail.php?id=68505</link>
+      <pubDate>Fri, 28 Nov 2026 09:00:00 -0500</pubDate>
+      <description>Coal inventories declined at several large utilities.</description>
+    </item>
+    <item>
+      <title>Renewable capacity additions continue</title>
+      <link>https://www.eia.gov/todayinenergy/detail.php?id=68506</link>
+      <guid isPermaLink="false">eia-dup-guid-0001</guid>
+      <description>Renewable capacity additions continued through the fourth quarter.</description>
+    </item>
+    <item>
+      <title>Wind generation hits a seasonal record</title>
+      <link>https://www.eia.gov/todayinenergy/detail.php?id=68507</link>
+      <guid isPermaLink="false">eia-dup-guid-0001</guid>
+      <description>Wind generation set a new seasonal record this week.</description>
+    </item>
+    <item>
+      <title>U.S. crude oil production reaches new high</title>
+      <link>https://www.eia.gov/todayinenergy/detail.php?id=68504</link>
+      <description>U.S. crude oil production reached a new high in 2026.</description>
+    </item>
+  </channel>
+</rss>
