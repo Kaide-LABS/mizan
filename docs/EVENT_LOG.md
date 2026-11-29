@@ -186,12 +186,112 @@ real httpx transport). Real-world behaviour — actual response shapes, actual S
 actual GDELT file sizes, actual feed update cadence — is unconfirmed until someone runs this
 against the live sources and checks.
 
-## 9. Phase 2 placeholders
+## 9. Staleness semantics, `events-status` and scheduling (Phase 2)
 
-The following are **not implemented in Phase 1** and are documented here only as placeholders:
+### Staleness semantics (filled in)
 
-### Staleness semantics (added in Phase 2)
+The availability window already recorded by every `event_items` row is `first_seen_at` minus
+`previous_success_at`. `mizan events-status` never chooses a liveness threshold for the caller —
+it only reports the raw window distribution unless `--live-window-threshold SECONDS` is given, in
+which case it additionally reports how many windowed items fall at or under that caller-supplied
+number. There is no built-in default threshold anywhere in this code.
 
-### `events-status` (added in Phase 2)
+Each revision's content may be used only together with that *same* revision's own
+`first_seen_at`; joining an earlier revision's `first_seen_at` with a later revision's
+`raw_content` is lookahead and must never be done. Items flagged `present_at_first_collection`
+were never observed live, whatever their window turns out to be, because there is no prior
+successful fetch to bound how long they had already existed before this collector first ran —
+`window_seconds` always excludes them from the min/median/max figures and reports their count
+separately.
 
-### Scheduling (added in Phase 2)
+Two different items can share a feed-level identity (the same `guid`, or the same link and
+publisher timestamp) and are still stored as distinct items, keyed internally by content hash,
+never as two revisions of one item (see Phase 1's authoritative identity correction and
+§10 below).
+
+### `events-status` (filled in)
+
+```
+mizan events-status [--events-db-path PATH] [--failure-limit N] [--live-window-threshold SECONDS]
+```
+
+- `--events-db-path PATH` — path to the events DuckDB file. Default: `data/events/events.duckdb`.
+  If no database file exists at that path, `events-status` prints `HALT: EventStoreError: no
+  events database at <path>; run events-collect first` to stderr and exits `1`, **without**
+  creating a file there — `events-status` never has the side effect of starting a new history.
+- `--failure-limit N` — maximum number of recent failures listed per source, newest first.
+  Default `20`.
+- `--live-window-threshold SECONDS` — optional. If given, each source's line additionally reports
+  how many of its windowed items fall at or under that threshold. If omitted, only the raw
+  min/median/max distribution is shown, with no live/not-live count.
+
+The report always prints the staleness statement **first**, before any per-source table, count
+line, or per-item listing — this is a fixed invariant, not something any flag can turn off or
+reorder. After that, for every registered source it prints: the item count (every revision row,
+not distinct items — stated inline so it is not misread as a distinct-item count), the last
+successful fetch time and byte count (or `never`), the trailing gap to now in seconds, any GDELT
+gaps, recent failures, and the window-seconds distribution.
+
+`events-status` makes no HTTP request and never writes to the database — it opens the store
+`read_only=True`.
+
+**Trailing gap vs. internal gaps**: `trailing_gap_seconds` (now minus the last successful fetch)
+and `gdelt_gaps` (holes strictly between two successfully ingested GDELT intervals) measure two
+different failure shapes and neither stands in for the other. A collector that stopped running
+entirely after one good GDELT pass has **zero** internal `gdelt_gaps` — there is no second
+ingested interval to form a gap against — but a large and growing `trailing_gap_seconds`. That
+figure is the only way such a fully-stopped collector becomes visible in this report.
+
+Worked example, one all-green source and one source with a gap:
+
+```
+== fed ==
+item_count=2 (counts every revision row, not distinct items)
+last_success_at=2026-11-28T23:15:01 last_success_byte_count=611
+trailing_gap_seconds=12.0
+window_seconds=None present_at_first_collection_count=2
+
+== gdelt ==
+item_count=1 (counts every revision row, not distinct items)
+last_success_at=2026-11-28T01:00:01 last_success_byte_count=412
+trailing_gap_seconds=175000.0
+gdelt_gap missing_from=20261128000000 missing_to=20261128010000 missing_count=2
+window_seconds=None present_at_first_collection_count=1
+```
+
+### Scheduling (filled in)
+
+This documentation does not create, install or start any scheduled task, service or daemon — it
+only describes a command line an operator may choose to run themselves via Windows Task
+Scheduler. A worked example, every 15 minutes, with an **absolute** `--events-db-path`:
+
+```
+schtasks /create /tn "Mizan events-collect" /sc minute /mo 15 ^
+  /tr "C:\Users\you\HMS\.venv\Scripts\python.exe -m mizan.cli.main events-collect --events-db-path C:\Users\you\HMS\data\events\events.duckdb" ^
+  /st 00:00 /ri 15
+```
+
+Two details matter and are easy to get wrong on a laptop that is often off or asleep:
+
+- **"Start in" / working directory**: Task Scheduler's default working directory for a scheduled
+  action is `%SystemRoot%\System32`, not the repository. A *relative* `--events-db-path` (or
+  relying on the default) combined with that default working directory can silently start a
+  second, disconnected event history next to `System32` rather than appending to the real one.
+  Always pass an absolute `--events-db-path` in the scheduled command, as above, so the working
+  directory the task happens to start in cannot matter.
+- **Missed runs**: a laptop that is frequently suspended or off will miss scheduled 15-minute
+  triggers. In the task's Settings tab (or via `/z` / the "run as soon as possible after a
+  scheduled start is missed" option in the Task Scheduler UI), enable "run task as soon as
+  possible after a scheduled start is missed" so a long sleep does not simply skip every
+  interval it slept through.
+
+## 10. Phase-1 test-gap closure note
+
+Phase 1's own identity correction (delivered after Phase 1's implementation turns) required a
+hand-written EIA-shaped fixture proving that two different items sharing one feed-level identity
+are stored as distinct items rather than as false revisions of one item, and fixtures proving
+exact-slice handling of non-UTF-8 and BOM-prefixed feed bodies. `mizan/events/safe_xml.py`
+already implemented the corrected logic, but Phase 1 itself did not add the fixtures or tests the
+correction required. Phase 2's Part A (`tests/fixtures/events/eia_shared_link.xml`,
+`eia_latin1.xml`, `fed_bom.xml` and `tests/events/test_identity_collisions.py`) closes that gap,
+so a future reader does not need to rediscover it from git history.

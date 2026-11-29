@@ -15,11 +15,12 @@ from pathlib import Path
 
 import httpx
 
-from mizan.events.clock import Clock, Monotonic, Sleeper
+from mizan.events.clock import Clock, Monotonic, Sleeper, system_clock
 from mizan.events.collect import collect_once
 from mizan.events.register import SOURCE_IDS
 from mizan.events.settings import EventsSettings, resolve_user_agent
-from mizan.events.store import EventStoreError
+from mizan.events.status import compute_status, format_status
+from mizan.events.store import EventStore, EventStoreError
 
 
 class UnignoredPathError(RuntimeError):
@@ -85,6 +86,28 @@ def add_subparser(subparsers: argparse._SubParsersAction[argparse.ArgumentParser
     )
     parser.set_defaults(handler=run_collect)
 
+    status_parser = subparsers.add_parser(
+        "events-status",
+        help="Report per-source counts, gaps, failures and disk size; makes no network request.",
+        description=(
+            "Print a read-only status report: per-source counts, gaps, failures and disk size. "
+            "Makes no network request."
+        ),
+    )
+    status_parser.add_argument(
+        "--events-db-path", type=str, default="data/events/events.duckdb",
+        help="Path to the events DuckDB file.",
+    )
+    status_parser.add_argument(
+        "--failure-limit", type=int, default=20,
+        help="Maximum number of recent failures to list per source.",
+    )
+    status_parser.add_argument(
+        "--live-window-threshold", type=float, default=None,
+        help="Seconds; if given, reports how many windowed items fall at or under it.",
+    )
+    status_parser.set_defaults(handler=run_status)
+
 
 def run_collect(
     args: argparse.Namespace,
@@ -142,3 +165,47 @@ def run_collect(
 
     print(f"events-collect: done ok={ok_count} failed={failed_count}")
     return 0 if report.all_ok else 1
+
+
+def _raw_cache_size_bytes(raw_root: Path) -> int:
+    if not raw_root.exists():
+        return 0
+    return sum(path.stat().st_size for path in raw_root.rglob("*") if path.is_file())
+
+
+def run_status(
+    args: argparse.Namespace,
+    *,
+    clock: Clock | None = None,
+    environ: Mapping[str, str] | None = None,
+) -> int:
+    """Prints a read-only events-status report; makes no network request."""
+    db_path = Path(args.events_db_path)
+    if not db_path.exists():
+        print(
+            f"HALT: EventStoreError: no events database at {db_path}; run events-collect first",
+            file=sys.stderr,
+        )
+        return 1
+
+    env = environ if environ is not None else os.environ
+    settings = EventsSettings(db_path=db_path, user_agent=resolve_user_agent(None, env))
+    effective_clock = clock if clock is not None else system_clock
+
+    try:
+        with EventStore(db_path, read_only=True) as store:
+            report = compute_status(
+                store, settings, clock=effective_clock, failure_limit=args.failure_limit
+            )
+    except EventStoreError as exc:
+        print(f"HALT: EventStoreError: {exc}", file=sys.stderr)
+        return 1
+
+    report = report.model_copy(
+        update={
+            "db_size_bytes": db_path.stat().st_size,
+            "raw_cache_size_bytes": _raw_cache_size_bytes(settings.raw_root),
+        }
+    )
+    print(format_status(report, live_window_threshold_seconds=args.live_window_threshold))
+    return 0
