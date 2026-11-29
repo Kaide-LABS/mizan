@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE rss [
+  <!ENTITY x SYSTEM "file:///etc/passwd">
+]>
+<rss version="2.0">
+  <channel>
+    <title>Malicious feed</title>
+    <item>
+      <title>XXE file test</title>
+      <guid>xxe-file-1</guid>
+      <description>&x;</description>
+    </item>
+  </channel>
+</rss>

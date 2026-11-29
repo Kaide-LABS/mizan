@@ -7,6 +7,7 @@ boundary so one source failing never stops the others.
 from __future__ import annotations
 
 from collections.abc import Sequence
+from datetime import datetime
 
 import httpx
 
@@ -18,6 +19,7 @@ from mizan.events.clock import (
     Monotonic,
     Sleeper,
     system_clock,
+    to_naive_utc,
 )
 from mizan.events.gdelt import (
     GdeltError,
@@ -98,6 +100,27 @@ def _failure_row(
     )
 
 
+def _clock_regression_error(
+    store: EventStore, source_id: str, completed_at: datetime
+) -> str | None:
+    """Returns an error message when the local clock has not advanced since the last success.
+
+    Guards against a backwards wall-clock jump (R6): if ``completed_at`` is not strictly after
+    the source's last recorded ``previous_success_at``, the availability window would be zero or
+    negative, so the attempt is treated as a failure instead of a success.
+    """
+    prev = store.previous_success_at(source_id)
+    if prev is None:
+        return None
+    completed_naive = to_naive_utc(completed_at)
+    if completed_naive <= prev:
+        return (
+            "local clock is earlier than (or equal to) the previous success "
+            f"({completed_naive!r} <= {prev!r})"
+        )
+    return None
+
+
 def _collect_rss(
     store: EventStore, settings: EventsSettings, client: EventsHttpClient, source_id: str
 ) -> SourceOutcome:
@@ -125,6 +148,24 @@ def _collect_rss(
         )
         return SourceOutcome(
             source_id=source_id, ok=False, new_rows=0, error=error_text, fetch_ids=(fetch_id,)
+        )
+
+    if not items:
+        error_text = "no items parsed"
+        store.record_attempt(
+            _failure_row(fetch, fetch_id, "feed", raw_ref, error_text=error_text)
+        )
+        return SourceOutcome(
+            source_id=source_id, ok=False, new_rows=0, error=error_text, fetch_ids=(fetch_id,)
+        )
+
+    clock_error = _clock_regression_error(store, source_id, fetch.completed_at)
+    if clock_error is not None:
+        store.record_attempt(
+            _failure_row(fetch, fetch_id, "feed", raw_ref, error_text=clock_error)
+        )
+        return SourceOutcome(
+            source_id=source_id, ok=False, new_rows=0, error=clock_error, fetch_ids=(fetch_id,)
         )
 
     row = AttemptRow(
@@ -243,6 +284,30 @@ def _collect_gdelt(
         )
         return SourceOutcome(
             source_id=source_id, ok=False, new_rows=0, error=error_text, fetch_ids=fetch_ids
+        )
+
+    if not items:
+        error_text = "no items parsed"
+        store.record_attempt(
+            _failure_row(
+                export_fetch, export_fetch_id, "gdelt_export", export_raw_ref,
+                error_text=error_text, gdelt_interval=listing_entry.interval,
+            )
+        )
+        return SourceOutcome(
+            source_id=source_id, ok=False, new_rows=0, error=error_text, fetch_ids=fetch_ids
+        )
+
+    clock_error = _clock_regression_error(store, source_id, export_fetch.completed_at)
+    if clock_error is not None:
+        store.record_attempt(
+            _failure_row(
+                export_fetch, export_fetch_id, "gdelt_export", export_raw_ref,
+                error_text=clock_error, gdelt_interval=listing_entry.interval,
+            )
+        )
+        return SourceOutcome(
+            source_id=source_id, ok=False, new_rows=0, error=clock_error, fetch_ids=fetch_ids
         )
 
     row = AttemptRow(

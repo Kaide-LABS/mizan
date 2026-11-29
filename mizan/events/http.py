@@ -9,6 +9,7 @@ before an httpx client is touched.
 
 from __future__ import annotations
 
+import re
 from datetime import datetime
 from types import TracebackType
 
@@ -25,6 +26,9 @@ from mizan.events.clock import (
 )
 from mizan.events.register import get_source
 from mizan.events.settings import EventsSettings
+
+# Matches only a validated GDELT 2.0 export-file path, never mentions/gkg or the DOC API.
+_GDELT_EXPORT_PATH_RE = re.compile(r"^/gdeltv2/\d{14}\.export\.CSV\.zip$")
 
 
 class DisallowedUrlError(ValueError):
@@ -90,6 +94,22 @@ class EventsHttpClient:
                 f"url {url!r} is not allowed for source {source_id!r} "
                 f"(scheme={parsed.scheme!r}, host={parsed.host!r}, "
                 f"allowed_hosts={entry.allowed_hosts!r})"
+            )
+        # Beyond scheme/host, restrict exactly what may be requested per source (R2): an rss
+        # source may only ever request its own registered fetch_url (never an item link, even
+        # on the same host); a gdelt source may request its listing fetch_url or a URL matching
+        # the validated export-file path (never mentions/gkg or the DOC API).
+        if entry.kind == "rss" and url != entry.fetch_url:
+            raise DisallowedUrlError(
+                f"url {url!r} is not the registered fetch_url for source {source_id!r}"
+            )
+        if (
+            entry.kind == "gdelt_export"
+            and url != entry.fetch_url
+            and not _GDELT_EXPORT_PATH_RE.fullmatch(parsed.path)
+        ):
+            raise DisallowedUrlError(
+                f"url {url!r} is not the gdelt listing or a validated export path"
             )
 
         interval = entry.min_request_interval_seconds

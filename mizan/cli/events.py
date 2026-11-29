@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import argparse
 import os
+import shutil
+import subprocess
 import sys
 from collections.abc import Mapping
 from pathlib import Path
@@ -18,6 +20,48 @@ from mizan.events.collect import collect_once
 from mizan.events.register import SOURCE_IDS
 from mizan.events.settings import EventsSettings, resolve_user_agent
 from mizan.events.store import EventStoreError
+
+
+class UnignoredPathError(RuntimeError):
+    """Raised when the resolved events DB path or raw cache is inside a git working tree but
+    is not covered by that tree's ``.gitignore`` (R4): fetched content must never be committed,
+    even when ``--events-db-path`` points somewhere other than the documented default."""
+
+
+def _find_git_root(start: Path) -> Path | None:
+    """Walks upward from ``start`` looking for a ``.git`` entry; returns its parent, or None."""
+    for candidate in (start, *start.parents):
+        if (candidate / ".git").exists():
+            return candidate
+    return None
+
+
+def _check_gitignore_coverage(settings: EventsSettings) -> None:
+    """Raises ``UnignoredPathError`` if the DB path or raw root sits in a git tree unignored.
+
+    Paths outside any git working tree are accepted unconditionally. If the ``git`` executable
+    is unavailable, the check is skipped (nothing to verify against).
+    """
+    db_path = settings.db_path.resolve()
+    git_root = _find_git_root(db_path.parent)
+    if git_root is None:
+        return
+    git_exe = shutil.which("git")
+    if git_exe is None:
+        return
+    raw_root = settings.raw_root.resolve()
+    for path in (db_path, raw_root):
+        result = subprocess.run(
+            [git_exe, "check-ignore", "-q", str(path)],
+            cwd=str(git_root),
+            capture_output=True,
+            check=False,
+        )
+        if result.returncode != 0:
+            raise UnignoredPathError(
+                f"{path} is inside git working tree {git_root} but is not covered by "
+                ".gitignore; refusing to write raw fetched content there"
+            )
 
 
 def add_subparser(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
@@ -60,6 +104,12 @@ def run_collect(
         return 1
 
     settings = EventsSettings(db_path=Path(args.events_db_path), user_agent=user_agent)
+
+    try:
+        _check_gitignore_coverage(settings)
+    except UnignoredPathError as exc:
+        print(f"HALT: UnignoredPathError: {exc}", file=sys.stderr)
+        return 1
 
     kwargs: dict[str, object] = {
         "settings": settings, "transport": transport, "sources": args.source,
